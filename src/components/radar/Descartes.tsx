@@ -11,7 +11,9 @@ import { fuerzaSenal, sugerenciaExcepcion, UMBRAL_FUERTE, type Descarte } from "
 import { anadirExcepcion, marcarDescarte } from "@/lib/descartes.functions";
 import type { Alerta, Estado } from "@/lib/types";
 import type { MotivoRuido } from "@/lib/ruido";
-import { Detalle } from "./Detalle";
+import { Bot, ExternalLink, TrendingUp } from "lucide-react";
+import { Detalle, Fuente } from "./Detalle";
+import { BloqueFicha, Etiqueta } from "./ui";
 import { ContenidoAlerta } from "./ItemAlerta";
 import { DesglosePuntos } from "./Puntos";
 
@@ -144,15 +146,6 @@ const fila = (on: boolean) =>
     on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted",
   );
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="mt-5">
-      <h3 className="mb-2 text-sm font-semibold">{titulo}</h3>
-      {children}
-    </section>
-  );
-}
-
 /** Ficha de un descarte: por qué lo dejó fuera la IA, la señal y la revisión («Debería haber pasado» y la excepción). */
 export function FichaDescarte({ d, esAdmin }: { d: Descarte; esAdmin: boolean }) {
   const qc = useQueryClient();
@@ -202,106 +195,94 @@ export function FichaDescarte({ d, esAdmin }: { d: Descarte; esAdmin: boolean })
       setOcupado(false);
     }
   }
-  const bloque = (t: string, v: ReactNode) => (
-    <div className="p-3">
-      <div className="text-xs text-muted-foreground">{t}</div>
-      <div className="mt-1 text-sm">{v}</div>
-    </div>
-  );
+  const hayTrends = !!d.trends_crecimiento;
+  const conSenal = !!d.x_posicion || hayTrends || !!d.wikipedia_ratio;
   return (
-    <article
-      className="break-words border border-caja bg-card p-6"
-      aria-label={`Descarte: ${d.tema}`}
-    >
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span className="text-xs font-medium text-bad">● Descartada por la IA</span>
-        <span className="inline-flex items-center gap-1">
-          <SenalTag fuerte={d.fuerte} />
-          <DesglosePuntos
-            p={fuerza}
-            titulo="Fuerza de la señal"
-            nota={`Sin contar la línea editorial ni Discover. Señal fuerte: ${UMBRAL_FUERTE} puntos o más.`}
-          />
-        </span>
-        <span className="tabular-nums">{fechaLarga(d.creada_en)}</span>
-        <span>·</span>
-        <span>{hace(d.creada_en)}</span>
-      </div>
-      <h2 className="mt-3 tracking-tight text-3xl font-semibold leading-tight">{d.tema}</h2>
-      {d.contexto && <p className="mt-1 text-muted-foreground">{d.contexto}</p>}
-
-      <Seccion titulo="Por qué la IA lo dejó fuera">
-        <div className="pl-3 text-sm" style={{ borderLeft: "3px solid var(--bad)" }}>
-          <p>
-            <span className="font-medium">
-              {d.agencia ? "Noticia de agencia:" : "Fuera de línea:"}
-            </span>{" "}
-            {d.motivo_ia || "sin motivo"}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Sección que sugería: {d.seccion_ia || "—"}
-            {d.modelo ? ` · Modelo: ${d.modelo}` : ""}
-          </p>
+    <article className="break-words border border-caja bg-card" aria-label={`Descarte: ${d.tema}`}>
+      <div className="px-6 pt-5 pb-4">
+        <time
+          dateTime={d.creada_en}
+          title={fechaLarga(d.creada_en)}
+          className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4"
+        >
+          {hace(d.creada_en)}
+        </time>
+        <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{d.tema}</h2>
+        {d.contexto && <p className="mt-1 text-muted-foreground">{d.contexto}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Etiqueta punto="bg-bad">Descartada por la IA</Etiqueta>
+          <Etiqueta punto={d.fuerte ? "bg-warn" : "bg-muted-foreground/40"}>
+            {d.fuerte ? "Señal fuerte" : "Poca señal"} ·
+            <DesglosePuntos
+              p={fuerza}
+              titulo="Fuerza de la señal"
+              nota={`Sin contar la línea editorial ni Discover. Señal fuerte: ${UMBRAL_FUERTE} puntos o más.`}
+            />
+          </Etiqueta>
         </div>
-      </Seccion>
+      </div>
 
-      <Seccion titulo="Señal">
-        <div className="grid divide-y border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {bloque(
-            "X (España)",
-            d.x_posicion ? (
-              <>
-                <span className="tabular-nums">#{d.x_posicion}</span>
-                <div className="mt-1 text-xs">
+      <BloqueFicha titulo="Por qué la IA lo dejó fuera" icono={Bot}>
+        <p className="text-sm">
+          <b>{d.agencia ? "Noticia de agencia" : "Fuera de línea"}</b>: {d.motivo_ia || "sin motivo"}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Sección que sugería: {d.seccion_ia || "—"}
+          {d.modelo ? ` · Modelo: ${d.modelo}` : ""}
+        </p>
+      </BloqueFicha>
+
+      <BloqueFicha titulo="Por qué ahora" icono={TrendingUp}>
+        {conSenal ? (
+          <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3">
+            {d.x_posicion ? (
+              <Fuente
+                nombre="X"
+                enlace={
                   <a
                     href={enlaceX(d.tema)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary underline underline-offset-4"
+                    className="inline-flex items-center gap-1 text-xs text-primary underline underline-offset-4"
                   >
-                    Ver en X
+                    Ver en X <ExternalLink aria-hidden className="size-3" />
                   </a>
-                </div>
-              </>
-            ) : (
-              "No"
-            ),
-          )}
-          {bloque(
-            "Volumen en Google",
-            d.trends_crecimiento ? (
-              <span className="tabular-nums">{d.trends_crecimiento}</span>
-            ) : (
-              "No"
-            ),
-          )}
-          {bloque(
-            "Wikipedia",
-            d.wikipedia_ratio ? (
-              <>
-                <span className="tabular-nums">
-                  ×{Number(d.wikipedia_ratio).toLocaleString("es-ES")}
-                </span>{" "}
+                }
+              >
+                puesto <span className="tabular-nums">{d.x_posicion}</span>
+              </Fuente>
+            ) : null}
+            {hayTrends && (
+              <Fuente nombre="Google">
+                <span className="tabular-nums">{d.trends_crecimiento}</span> búsquedas
+              </Fuente>
+            )}
+            {d.wikipedia_ratio ? (
+              <Fuente nombre="Wikipedia">
+                <span className="tabular-nums">×{Number(d.wikipedia_ratio).toLocaleString("es-ES")}</span>{" "}
                 sobre su media
-              </>
-            ) : (
-              "Sin pico"
-            ),
-          )}
-        </div>
-      </Seccion>
+              </Fuente>
+            ) : null}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sin señal en X, Google ni Wikipedia.</p>
+        )}
+      </BloqueFicha>
 
-      <div className="mt-6 border-t pt-4">
+      <div className="sticky bottom-0 z-10 border-t bg-card px-6 py-3 shadow-[0_-6px_12px_-10px_rgba(0,0,0,0.35)]">
         {!d.veredicto ? (
           <>
             <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-auto text-[15px] font-semibold max-lg:basis-full">
+                ¿Debería haber pasado?
+              </span>
               <Button variant="outline" disabled={ocupado} onClick={() => revisar(true)}>
                 Debería haber pasado
               </Button>
-              <span className="text-xs text-muted-foreground">
-                Si te parece bien descartada, no hace falta hacer nada.
-              </span>
             </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Si te parece bien descartada, no hace falta hacer nada.
+            </p>
             <label className="mt-3 block text-xs text-muted-foreground" htmlFor={`nota-${d.id}`}>
               Nota (opcional): por qué nos interesaba
             </label>

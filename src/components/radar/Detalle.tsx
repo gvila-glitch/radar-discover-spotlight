@@ -252,7 +252,7 @@ function Competencia({ a }: { a: Alerta }) {
  * Una fuente con señal: el nombre a la izquierda y el dato al lado. La lista es una tabla (subgrid): la columna de los
  * nombres mide lo que el más largo de esa ficha, así el dato queda cerca y las filas, alineadas.
  */
-function Fuente({ nombre, enlace, children }: { nombre: string; enlace?: ReactNode; children: ReactNode }) {
+export function Fuente({ nombre, enlace, children }: { nombre: string; enlace?: ReactNode; children: ReactNode }) {
   return (
     <li className="col-span-full grid grid-cols-subgrid items-baseline py-1.5 text-sm">
       <span className="text-xs text-muted-foreground">{nombre}</span>
