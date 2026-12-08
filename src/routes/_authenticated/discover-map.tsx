@@ -101,17 +101,16 @@ function DiscoverAhoraPagina() {
         </p>
         <LeyendaDiscover />
 
-        <SelectorPestanas
-          pestana={pestana}
-          onCambio={(p) => {
-            setPestana(p);
-            setAbierto(null);
-          }}
-          cuentas={cuentas}
-          sinDominio={sinDominio}
-        />
-
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border bg-card px-3 py-2">
+          <SelectorPestanas
+            pestana={pestana}
+            onCambio={(p) => {
+              setPestana(p);
+              setAbierto(null);
+            }}
+            cuentas={cuentas}
+            sinDominio={sinDominio}
+          />
           <Selector
             id="f-ventana"
             label="Ventana"

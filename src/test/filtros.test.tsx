@@ -45,7 +45,7 @@ describe("selectores de filtros", () => {
     expect(selector("Estado").value).toBe("sin_ruido");
     expect(selector("Prioridad").value).toBe("todas");
     const orden = screen.getAllByRole("combobox").map((c) => c.id);
-    expect(orden).toEqual(["f-periodo", "f-estado", "f-prioridad"]);
+    expect(orden).toEqual(["f-ver", "f-periodo", "f-estado", "f-prioridad"]);
     expect(screen.queryByText("Restablecer filtros")).not.toBeInTheDocument();
   });
 

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { hace, horaOFecha } from "@/lib/fechas";
 import { llegada } from "@/lib/metricas";
 import { PESTANAS, textoRadar, type Pestana, type TemaMapa } from "@/lib/discoverMap";
-import { ComoLeer, Etiqueta } from "./ui";
+import { ComoLeer, Etiqueta, Selector } from "./ui";
 
 // «Discover ahora»: lista de lo que ya está en Discover, ordenada por ritmo. Cada fila enseña la historia (último
 // titular), el ritmo, los medios con la misma etiqueta que la ficha de Alertas, si estamos y si el radar avisó antes;
@@ -16,6 +16,7 @@ const COLUMNAS =
   "lg:grid lg:grid-cols-[minmax(0,1fr)_88px_184px_88px_112px_168px_16px] lg:items-center lg:gap-4";
 const MAX_LLEGADAS = 10;
 
+/** Filtro «Ver» de Discover ahora (va en la fila de filtros): Entrando ahora, Sin nosotros, Consolidados y Todo, con su recuento. */
 export function SelectorPestanas({
   pestana,
   onCambio,
@@ -29,34 +30,20 @@ export function SelectorPestanas({
   sinDominio: boolean;
 }) {
   return (
-    <div
-      role="tablist"
-      aria-label="Qué ver"
-      className="mt-4 inline-flex flex-wrap rounded-md border bg-card p-1 text-sm"
-    >
-      {PESTANAS.map((p) => {
+    <Selector
+      id="f-ver"
+      label="Ver"
+      value={pestana}
+      onChange={onCambio}
+      options={PESTANAS.map((p) => {
         const off = p.id === "sin_nosotros" && sinDominio;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={pestana === p.id}
-            disabled={off}
-            title={off ? "Falta nuestro dominio en Configuración" : undefined}
-            onClick={() => onCambio(p.id)}
-            className={cn(
-              "rounded-md px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50",
-              pestana === p.id
-                ? "bg-accent font-medium text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {p.titulo} <span className="tabular-nums">({off ? "—" : cuentas[p.id]})</span>
-          </button>
-        );
+        return {
+          value: p.id,
+          label: `${p.titulo} (${off ? "—" : cuentas[p.id]})`,
+          disabled: off,
+        };
       })}
-    </div>
+    />
   );
 }
 
@@ -377,7 +364,7 @@ export function ResumenVentana({
 
 const LEYENDA: { t: string; d: string }[] = [
   {
-    t: "Pestañas",
+    t: "Ver",
     d: "«Entrando ahora»: temas que suben y todavía tienen 5 medios o menos. «Sin nosotros»: temas en los que no estamos. «Consolidados»: 6 medios o más. «Todo»: todos los de la ventana.",
   },
   {

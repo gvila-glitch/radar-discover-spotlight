@@ -186,7 +186,7 @@ describe("SelectorPestanas", () => {
     consolidados: 9,
     todo: 21,
   };
-  it("enseña las cuatro pestañas con su recuento y avisa al cambiar", () => {
+  it("filtro «Ver» con las cuatro opciones y su recuento; avisa al cambiar", () => {
     const onCambio = vi.fn();
     render(
       <SelectorPestanas
@@ -196,19 +196,18 @@ describe("SelectorPestanas", () => {
         sinDominio={false}
       />,
     );
-    expect(screen.getByRole("tab", { name: "Entrando ahora (5)" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    fireEvent.click(screen.getByRole("tab", { name: "Sin nosotros (6)" }));
+    const ver = screen.getByLabelText("Ver") as HTMLSelectElement;
+    expect(ver.value).toBe("entrando");
+    expect(screen.getByRole("option", { name: "Entrando ahora (5)" })).toBeInTheDocument();
+    fireEvent.change(ver, { target: { value: "sin_nosotros" } });
     expect(onCambio).toHaveBeenCalledWith("sin_nosotros");
-    expect(screen.getByRole("tab", { name: "Todo (21)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Todo (21)" })).toBeInTheDocument();
   });
   it("sin nuestro dominio, «Sin nosotros» queda desactivada", () => {
     render(
       <SelectorPestanas pestana="entrando" onCambio={() => {}} cuentas={cuentas} sinDominio />,
     );
-    expect(screen.getByRole("tab", { name: "Sin nosotros (—)" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Sin nosotros (—)" })).toBeDisabled();
   });
 });
 
@@ -239,7 +238,7 @@ describe("LeyendaDiscover", () => {
   it("está plegada y explica pestañas, ritmo, nosotros y radar", () => {
     const { container } = render(<LeyendaDiscover />);
     expect(container.querySelector("details")?.open).toBe(false);
-    for (const t of ["Pestañas", "Ritmo", "Medios en Discover", "Nosotros", "Radar", "Qué cubre"]) {
+    for (const t of ["Ver", "Ritmo", "Medios en Discover", "Nosotros", "Radar", "Qué cubre"]) {
       expect(screen.getByText(t)).toBeInTheDocument();
     }
   });

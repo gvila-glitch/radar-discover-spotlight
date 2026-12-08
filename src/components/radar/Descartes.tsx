@@ -13,15 +13,15 @@ import type { Alerta, Estado } from "@/lib/types";
 import type { MotivoRuido } from "@/lib/ruido";
 import { Bot, ExternalLink, TrendingUp } from "lucide-react";
 import { Detalle, Fuente } from "./Detalle";
-import { BloqueFicha, Etiqueta } from "./ui";
+import { BloqueFicha, Etiqueta, Selector } from "./ui";
 import { ContenidoAlerta } from "./ItemAlerta";
 import { DesglosePuntos } from "./Puntos";
 
 export type Vista = "alertas" | "descartes" | "todas";
 
 /**
- * «Alertas (12) | Descartes IA (7) | Todas (19)»: pestañas en la cabecera de la caja de la lista (cambian lo que se
- * lista), con la elegida subrayada.
+ * Filtro «Ver»: Alertas (12) · Descartes IA (7) · Todas (19), con el número entre paréntesis. Va en la misma fila que
+ * el resto de filtros de la caja de la lista; por defecto, Alertas.
  */
 export function SelectorVistas({
   vista,
@@ -32,31 +32,20 @@ export function SelectorVistas({
   onCambio: (v: Vista) => void;
   cuentas: Record<Vista, number | null>;
 }) {
-  const opciones: { v: Vista; t: string }[] = [
-    { v: "alertas", t: "Alertas" },
-    { v: "descartes", t: "Descartes IA" },
-    { v: "todas", t: "Todas" },
-  ];
+  const n = (v: Vista) => cuentas[v] ?? "…";
   return (
-    <div role="tablist" aria-label="Qué ver" className="flex flex-wrap px-1 text-sm">
-      {opciones.map((o) => (
-        <button
-          key={o.v}
-          type="button"
-          role="tab"
-          aria-selected={vista === o.v}
-          onClick={() => onCambio(o.v)}
-          className={cn(
-            "-mb-px border-b-2 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-ring",
-            vista === o.v
-              ? "border-primary font-semibold text-foreground"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {o.t} <span className="font-normal tabular-nums">({cuentas[o.v] ?? "…"})</span>
-        </button>
-      ))}
-    </div>
+    <Selector
+      apilado
+      id="f-ver"
+      label="Ver"
+      value={vista}
+      onChange={onCambio}
+      options={[
+        { value: "alertas", label: `Alertas (${n("alertas")})` },
+        { value: "descartes", label: `Descartes IA (${n("descartes")})` },
+        { value: "todas", label: `Todas (${n("todas")})` },
+      ]}
+    />
   );
 }
 
@@ -224,7 +213,8 @@ export function FichaDescarte({ d, esAdmin }: { d: Descarte; esAdmin: boolean })
 
       <BloqueFicha titulo="Por qué la IA lo dejó fuera" icono={Bot}>
         <p className="text-sm">
-          <b>{d.agencia ? "Noticia de agencia" : "Fuera de línea"}</b>: {d.motivo_ia || "sin motivo"}
+          <b>{d.agencia ? "Noticia de agencia" : "Fuera de línea"}</b>:{" "}
+          {d.motivo_ia || "sin motivo"}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Sección que sugería: {d.seccion_ia || "—"}
@@ -259,7 +249,9 @@ export function FichaDescarte({ d, esAdmin }: { d: Descarte; esAdmin: boolean })
             )}
             {d.wikipedia_ratio ? (
               <Fuente nombre="Wikipedia">
-                <span className="tabular-nums">×{Number(d.wikipedia_ratio).toLocaleString("es-ES")}</span>{" "}
+                <span className="tabular-nums">
+                  ×{Number(d.wikipedia_ratio).toLocaleString("es-ES")}
+                </span>{" "}
                 sobre su media
               </Fuente>
             ) : null}
@@ -421,7 +413,7 @@ function EstadoLista({
 }
 
 /**
- * Vista «Descartes IA»: lista a la izquierda y ficha a la derecha. `cabecera` (pestañas y filtros) va dentro de la caja
+ * Vista «Descartes IA»: lista a la izquierda y ficha a la derecha. `cabecera` («Ver» y filtros) va dentro de la caja
  * de la lista, arriba, igual que en «Alertas».
  */
 export function VistaDescartes({
@@ -490,7 +482,7 @@ export function VistaTodas({
   onValorar: (a: Alerta, e: Estado, url?: string | null) => void;
   onMotivo?: (a: Alerta, motivo: MotivoRuido | null) => void;
   onNoCubrimos?: (a: Alerta, tipo: "criterio" | "nombre", texto: string) => Promise<boolean>;
-  /** Pestañas y filtros, dentro de la caja de la lista. */
+  /** «Ver» y filtros, dentro de la caja de la lista. */
   cabecera?: ReactNode;
 }) {
   type Item = { k: string; ms: number } & (
