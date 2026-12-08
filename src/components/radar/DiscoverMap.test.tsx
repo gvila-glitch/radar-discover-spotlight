@@ -238,7 +238,7 @@ describe("LeyendaDiscover", () => {
   it("está plegada y explica pestañas, ritmo, nosotros y radar", () => {
     const { container } = render(<LeyendaDiscover />);
     expect(container.querySelector("details")?.open).toBe(false);
-    for (const t of ["Pestañas", "Ritmo", "Medios en Discover", "Nosotros", "Radar", "Qué cubre"]) {
+    for (const t of ["Ver", "Ritmo", "Medios en Discover", "Nosotros", "Radar", "Qué cubre"]) {
       expect(screen.getByText(t)).toBeInTheDocument();
     }
   });
