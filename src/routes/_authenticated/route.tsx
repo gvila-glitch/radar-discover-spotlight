@@ -1,7 +1,8 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { createFileRoute, Outlet, redirect, useRouter } from '@tanstack/react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { PanelIdentity } from '@/lib/panelAuth';
 import { Button } from '@/components/ui/button';
+import { checkTeamAccess } from '@/lib/teamAccess';
 export const Route = createFileRoute('/_authenticated')({
   ssr: false,
   beforeLoad: async () => {
@@ -9,12 +10,21 @@ export const Route = createFileRoute('/_authenticated')({
     if (error || !data.user?.email) throw redirect({ to: '/auth' });
     return { email: data.user.email };
   },
-  loader: async () => {
-    const { data, error } = await supabase.rpc('es_equipo');
-    if (error) throw new Error('No se pudo comprobar el acceso al equipo.');
-    return { allowed: data === true };
-  }, component: TeamLayout,
+  loader: () => checkTeamAccess(() => supabase.rpc('es_equipo')),
+  errorComponent: TeamAccessError,
+  component: TeamLayout,
 });
+function TeamAccessError() {
+  const router = useRouter();
+  return <main className="mx-auto max-w-lg px-4 py-16">
+    <h1 className="text-3xl font-semibold">Radar Discover</h1>
+    <p role="alert" className="my-6">No se pudo comprobar el acceso al equipo. Vuelve a intentarlo.</p>
+    <div className="flex flex-wrap gap-3">
+      <Button onClick={() => void router.invalidate()}>Reintentar</Button>
+      <Button variant="outline" onClick={() => void supabase.auth.signOut()}>Cerrar sesión</Button>
+    </div>
+  </main>;
+}
 function TeamLayout() {
   const { email } = Route.useRouteContext();
   const { allowed } = Route.useLoaderData();
