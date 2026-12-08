@@ -17,3 +17,10 @@ select cron.schedule('radar-trends-a-alertas', '15 * * * *', replace(command, '/
 from cron.job where jobname = 'radar-trends-ingesta';
 
 -- Sin cambios: radar-x-ingesta (cada hora, minuto 0) y radar-limpiar-snoop (3:00 UTC).
+
+-- Lectura del sitemap de noticias propio (paso A del cruce con lo que publicamos): cada 15 minutos.
+-- Antes hay que guardar en la tabla config la clave «sitemap_noticias» con la URL pública del sitemap de Google News (no va en el código).
+select cron.schedule('radar-sitemap-ingesta', '*/15 * * * *', replace(command, '/trends-ingesta', '/sitemap-ingesta'))
+from cron.job where jobname = 'radar-trends-ingesta';
+-- Limpieza diaria de piezas con más de 14 días.
+select cron.schedule('radar-limpiar-piezas', '10 3 * * *', 'select public.limpiar_piezas_publicadas();');
