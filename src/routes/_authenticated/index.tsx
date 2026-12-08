@@ -1,3 +1,4 @@
+import { CabeceraApp } from "@/components/radar/Nav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, useEffect } from "react";
@@ -244,17 +245,13 @@ export function Index() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-caja bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
-          <h1 className="tracking-tight text-xl font-semibold">Radar Discover</h1>
-          <span className="text-xs text-muted-foreground">prototipo</span>
+      <CabeceraApp>
           <span className="ml-auto break-all text-xs text-muted-foreground">Usuario: {email}</span>
           <Button variant="outline" size="sm" onClick={() => supabase.auth.signOut()}>Cerrar sesión</Button>
           <button onClick={() => setDark((d) => !d)} aria-label={dark ? "Modo claro" : "Modo oscuro"} className="rounded-md border p-1.5 hover:bg-muted">
             {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
-        </div>
-      </header>
+      </CabeceraApp>
 
       <AutoridadProvider value={qa.data ?? null}>
       <main className="mx-auto max-w-7xl px-4 py-6">

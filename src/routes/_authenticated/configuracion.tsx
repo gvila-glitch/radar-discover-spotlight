@@ -1,3 +1,4 @@
+import { CabeceraApp } from "@/components/radar/Nav";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -33,11 +34,7 @@ function Configuracion() {
   const admin = useQuery({ queryKey: ["es_admin"], queryFn: esAdmin });
   return (
     <div className="min-h-screen">
-      <header className="border-b border-caja bg-card">
-        <div className="mx-auto flex max-w-7xl items-center px-4 py-3">
-          <h1 className="tracking-tight text-xl font-semibold">Radar Discover</h1>
-        </div>
-      </header>
+      <CabeceraApp />
       <main className="mx-auto max-w-5xl px-4 py-6">
         <h2 className="tracking-tight text-3xl font-semibold">Configuración</h2>
         {admin.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Cargando…</p>

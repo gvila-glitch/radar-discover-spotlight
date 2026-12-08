@@ -1,3 +1,4 @@
+import { CabeceraApp } from "@/components/radar/Nav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -91,11 +92,7 @@ function DiscoverAhoraPagina() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-caja bg-card">
-        <div className="mx-auto flex max-w-7xl items-center px-4 py-3">
-          <h1 className="tracking-tight text-xl font-semibold">Radar Discover</h1>
-        </div>
-      </header>
+      <CabeceraApp />
       <main className="mx-auto max-w-7xl px-4 py-6">
         <h2 className="tracking-tight text-3xl font-semibold">Discover ahora</h2>
         <p className="mt-1 text-sm text-muted-foreground">

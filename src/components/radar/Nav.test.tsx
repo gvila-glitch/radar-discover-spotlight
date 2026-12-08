@@ -36,68 +36,65 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: true }) }));
 vi.mock("@/lib/configRepo", () => ({ esAdmin: vi.fn() }));
 
-const { Sidebar } = await import("./Nav");
-const CLAVE = "radar_menu_abierto_v1";
-const desplegado = () => screen.queryByRole("button", { name: "Plegar menú" }) !== null;
+const { MenuHamburguesa, CabeceraApp } = await import("./Nav");
+const abrir = () => fireEvent.click(screen.getByRole("button", { name: "Abrir menú" }));
+const abierto = () => screen.queryByRole("complementary", { name: "Menú principal" }) !== null;
 
-describe("Menú lateral", () => {
+describe("Menú hamburguesa", () => {
   beforeEach(() => {
-    window.localStorage.clear();
     ruta = "/";
   });
   afterEach(() => {
     cleanup();
-    vi.restoreAllMocks();
   });
 
-  it("sale plegado la primera vez y recuerda lo que elige cada persona", async () => {
-    const { unmount } = render(<Sidebar />);
-    expect(desplegado()).toBe(false);
-    expect(screen.queryByText("Alertas")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Desplegar menú" }));
-    expect(screen.getByText("Alertas")).toBeInTheDocument();
-    expect(window.localStorage.getItem(CLAVE)).toBe("1");
-    unmount();
-    render(<Sidebar />);
-    expect(await screen.findByRole("button", { name: "Plegar menú" })).toBeInTheDocument();
+  it("sale cerrado y se abre con el botón ☰", () => {
+    render(<MenuHamburguesa />);
+    expect(abierto()).toBe(false);
+    expect(screen.queryByText("Discover ahora")).not.toBeInTheDocument();
+    abrir();
+    expect(abierto()).toBe(true);
+    expect(screen.getByRole("link", { name: "Alertas" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Discover ahora" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Resultados" })).toBeInTheDocument();
   });
 
-  it("en Configuración se despliega solo, con sus apartados, y al salir vuelve a como estaba", () => {
-    const { rerender } = render(<Sidebar />);
-    fireEvent.click(screen.getByRole("link", { name: "Configuración" }));
-    ruta = "/configuracion";
-    rerender(<Sidebar />);
-    expect(desplegado()).toBe(true);
+  it("para administradores, enseña Configuración con todos sus apartados", () => {
+    render(<MenuHamburguesa />);
+    abrir();
+    expect(screen.getByRole("link", { name: "Configuración" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Perfil editorial" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Usuarios" })).toBeInTheDocument();
-    // El despliegue es temporal: no cambia lo que la persona eligió.
-    expect(window.localStorage.getItem(CLAVE)).toBeNull();
-    ruta = "/";
-    rerender(<Sidebar />);
-    expect(desplegado()).toBe(false);
   });
 
-  it("si lo pliegas dentro de Configuración, se queda plegado hasta que vuelvas a pulsar Configuración", () => {
-    ruta = "/configuracion";
-    render(<Sidebar />);
-    expect(desplegado()).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Plegar menú" }));
-    expect(desplegado()).toBe(false);
-    expect(window.localStorage.getItem(CLAVE)).toBe("0");
-    fireEvent.click(screen.getByRole("link", { name: "Configuración" }));
-    expect(desplegado()).toBe(true);
+  it("se cierra con ✕, con Esc y pulsando fuera", () => {
+    const { container } = render(<MenuHamburguesa />);
+    abrir();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar menú" }));
+    expect(abierto()).toBe(false);
+    abrir();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(abierto()).toBe(false);
+    abrir();
+    fireEvent.click(container.ownerDocument.querySelector("div[aria-hidden].fixed") as Element);
+    expect(abierto()).toBe(false);
   });
 
-  it("si el navegador no deja guardar, funciona igual en esa visita", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("bloqueado");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("bloqueado");
-    });
-    render(<Sidebar />);
-    expect(desplegado()).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Desplegar menú" }));
-    expect(desplegado()).toBe(true);
+  it("al elegir una sección se cierra", () => {
+    render(<MenuHamburguesa />);
+    abrir();
+    fireEvent.click(screen.getByRole("link", { name: "Discover ahora" }));
+    expect(abierto()).toBe(false);
+  });
+
+  it("la cabecera lleva el logo, el botón del menú y lo que ponga cada página", () => {
+    render(
+      <CabeceraApp>
+        <span>Usuario: ana</span>
+      </CabeceraApp>,
+    );
+    expect(screen.getByRole("img", { name: "Radar Discover" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Abrir menú" })).toBeInTheDocument();
+    expect(screen.getByText("Usuario: ana")).toBeInTheDocument();
   });
 });
