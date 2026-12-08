@@ -254,7 +254,7 @@ export function Index() {
       </CabeceraApp>
 
       <AutoridadProvider value={qa.data ?? null}>
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="px-4 py-6 lg:px-6">
         <h2 className="tracking-tight text-3xl font-semibold">Alertas</h2>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           {fraseTarea && <span>{fraseTarea}</span>}
@@ -274,18 +274,18 @@ export function Index() {
               : isLoading ? <p className="p-4 text-sm text-muted-foreground">Cargando alertas…</p>
               : visibles.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{periodo === "hoy" && delPeriodo.length === 0 ? "Hoy todavía no hay alertas. Cambia el periodo para ver las anteriores." : "No hay alertas con estos filtros."}</p>
               : (<>
-                <ul ref={listRef} role="listbox" aria-label="Alertas" aria-describedby="atajos-lista" onKeyDown={onKey} className="divide-y">
+                <ul ref={listRef} role="listbox" aria-label="Alertas" aria-describedby="atajos-lista" onKeyDown={onKey} className="@container divide-y">
                   {visibles.map((a) => {
                     const on = a.id === actual?.id;
                     return (
                       <li key={a.id} data-id={a.id} role="option" aria-selected={on} tabIndex={on ? 0 : -1}
                         onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
-                        className={cn("group relative flex cursor-pointer gap-3 px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        className={cn("group relative flex cursor-pointer gap-3 @[600px]:items-center px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                           on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
                         <ContenidoAlerta a={a} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
                         {a.estado === "pendiente" && (
-                          <div className="absolute inset-y-0 right-0 hidden w-32 items-center justify-end bg-inherit pr-3 group-hover:flex">
+                          <div className="absolute inset-y-0 right-0 hidden w-32 @[600px]:w-72 items-center justify-end bg-inherit pr-3 group-hover:flex">
                             <button type="button" tabIndex={-1} title="Marcar como ruido (tecla R)" aria-label={`Marcar «${nombreVisible(a.entidad)}» como ruido`}
                               onClick={(e) => { e.stopPropagation(); ruidoRapido(a); }}
                               className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium shadow-sm hover:bg-muted">

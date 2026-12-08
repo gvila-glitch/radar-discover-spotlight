@@ -16,7 +16,7 @@ export function ContenidoAlerta({ a }: { a: Alerta }) {
   const pendiente = a.estado === "pendiente";
   return (
     <>
-      <span className="w-12 shrink-0 pt-0.5 tabular-nums text-xs text-muted-foreground">
+      <span className="w-12 shrink-0 pt-0.5 tabular-nums @[600px]:pt-0 text-xs text-muted-foreground">
         {horaOFecha(a.creada_en)}
       </span>
       <div className="min-w-0 flex-1">
@@ -35,9 +35,14 @@ export function ContenidoAlerta({ a }: { a: Alerta }) {
         </div>
         <AutoridadLista entidad={a.entidad} />
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
+      {/* Lista estrecha: etiquetas apiladas. Lista ancha (≥ 600 px): tres columnas alineadas, con los mismos textos. */}
+      <div className="flex shrink-0 flex-col items-end gap-1 @[600px]:grid @[600px]:grid-cols-[58px_92px_76px] @[600px]:items-center @[600px]:justify-items-start @[600px]:gap-3">
         <PrioridadTag p={a.prioridad} />
-        {llegada(a.medios_discover).nivel !== "ok" && <LlegadaTag a={a} />}
+        {llegada(a.medios_discover).nivel !== "ok" ? (
+          <LlegadaTag a={a} />
+        ) : (
+          <span aria-hidden className="hidden @[600px]:block" />
+        )}
         <EstadoTag e={a.estado} />
       </div>
     </>

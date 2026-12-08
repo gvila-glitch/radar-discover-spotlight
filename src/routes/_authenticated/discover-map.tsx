@@ -93,7 +93,7 @@ function DiscoverAhoraPagina() {
   return (
     <div className="min-h-screen">
       <CabeceraApp />
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="px-4 py-6 lg:px-6">
         <h2 className="tracking-tight text-3xl font-semibold">Discover ahora</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Lo que ya está en Discover · España
