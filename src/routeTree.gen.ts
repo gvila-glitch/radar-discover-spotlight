@@ -17,6 +17,7 @@ import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authen
 import { Route as AuthenticatedDiscoverMapRouteImport } from './routes/_authenticated/discover-map'
 import { Route as AuthenticatedResultadosRouteImport } from './routes/_authenticated/resultados'
 import { Route as ApiPublicResumenEmailRouteImport } from './routes/api/public/resumen-email'
+import { Route as ApiPublicSitemapIngestaRouteImport } from './routes/api/public/sitemap-ingesta'
 import { Route as ApiPublicSnoopReceptorRouteImport } from './routes/api/public/snoop-receptor'
 import { Route as ApiPublicTrendsAAlertasRouteImport } from './routes/api/public/trends-a-alertas'
 import { Route as ApiPublicTrendsIngestaRouteImport } from './routes/api/public/trends-ingesta'
@@ -64,6 +65,11 @@ const ApiPublicResumenEmailRoute = ApiPublicResumenEmailRouteImport.update({
   path: '/api/public/resumen-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSitemapIngestaRoute = ApiPublicSitemapIngestaRouteImport.update({
+  id: '/api/public/sitemap-ingesta',
+  path: '/api/public/sitemap-ingesta',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSnoopReceptorRoute = ApiPublicSnoopReceptorRouteImport.update({
   id: '/api/public/snoop-receptor',
   path: '/api/public/snoop-receptor',
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/discover-map': typeof AuthenticatedDiscoverMapRoute
   '/resultados': typeof AuthenticatedResultadosRoute
   '/api/public/resumen-email': typeof ApiPublicResumenEmailRoute
+  '/api/public/sitemap-ingesta': typeof ApiPublicSitemapIngestaRoute
   '/api/public/snoop-receptor': typeof ApiPublicSnoopReceptorRoute
   '/api/public/trends-a-alertas': typeof ApiPublicTrendsAAlertasRoute
   '/api/public/trends-ingesta': typeof ApiPublicTrendsIngestaRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/resultados': typeof AuthenticatedResultadosRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/public/resumen-email': typeof ApiPublicResumenEmailRoute
+  '/api/public/sitemap-ingesta': typeof ApiPublicSitemapIngestaRoute
   '/api/public/snoop-receptor': typeof ApiPublicSnoopReceptorRoute
   '/api/public/trends-a-alertas': typeof ApiPublicTrendsAAlertasRoute
   '/api/public/trends-ingesta': typeof ApiPublicTrendsIngestaRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/_authenticated/resultados': typeof AuthenticatedResultadosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/public/resumen-email': typeof ApiPublicResumenEmailRoute
+  '/api/public/sitemap-ingesta': typeof ApiPublicSitemapIngestaRoute
   '/api/public/snoop-receptor': typeof ApiPublicSnoopReceptorRoute
   '/api/public/trends-a-alertas': typeof ApiPublicTrendsAAlertasRoute
   '/api/public/trends-ingesta': typeof ApiPublicTrendsIngestaRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/discover-map'
     | '/resultados'
     | '/api/public/resumen-email'
+    | '/api/public/sitemap-ingesta'
     | '/api/public/snoop-receptor'
     | '/api/public/trends-a-alertas'
     | '/api/public/trends-ingesta'
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/'
     | '/api/public/resumen-email'
+    | '/api/public/sitemap-ingesta'
     | '/api/public/snoop-receptor'
     | '/api/public/trends-a-alertas'
     | '/api/public/trends-ingesta'
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/_authenticated/resultados'
     | '/_authenticated/'
     | '/api/public/resumen-email'
+    | '/api/public/sitemap-ingesta'
     | '/api/public/snoop-receptor'
     | '/api/public/trends-a-alertas'
     | '/api/public/trends-ingesta'
@@ -186,6 +198,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicResumenEmailRoute: typeof ApiPublicResumenEmailRoute
+  ApiPublicSitemapIngestaRoute: typeof ApiPublicSitemapIngestaRoute
   ApiPublicSnoopReceptorRoute: typeof ApiPublicSnoopReceptorRoute
   ApiPublicTrendsAAlertasRoute: typeof ApiPublicTrendsAAlertasRoute
   ApiPublicTrendsIngestaRoute: typeof ApiPublicTrendsIngestaRoute
@@ -251,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicResumenEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/sitemap-ingesta': {
+      id: '/api/public/sitemap-ingesta'
+      path: '/api/public/sitemap-ingesta'
+      fullPath: '/api/public/sitemap-ingesta'
+      preLoaderRoute: typeof ApiPublicSitemapIngestaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/snoop-receptor': {
       id: '/api/public/snoop-receptor'
       path: '/api/public/snoop-receptor'
@@ -311,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicResumenEmailRoute: ApiPublicResumenEmailRoute,
+  ApiPublicSitemapIngestaRoute: ApiPublicSitemapIngestaRoute,
   ApiPublicSnoopReceptorRoute: ApiPublicSnoopReceptorRoute,
   ApiPublicTrendsAAlertasRoute: ApiPublicTrendsAAlertasRoute,
   ApiPublicTrendsIngestaRoute: ApiPublicTrendsIngestaRoute,
