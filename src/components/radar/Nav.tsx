@@ -124,9 +124,6 @@ function PanelMenu({ onCerrar }: { onCerrar: () => void }) {
           <Link to="/discover-map" onClick={onCerrar} className={item} activeProps={act}>
             Discover ahora
           </Link>
-          <Link to="/resultados" onClick={onCerrar} className={item} activeProps={act}>
-            Resultados
-          </Link>
           {admin && (
             <>
               <Link

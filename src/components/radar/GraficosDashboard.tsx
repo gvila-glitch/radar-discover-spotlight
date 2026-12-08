@@ -146,3 +146,63 @@ export function TarjetaDato({ titulo, valor, unidad, aviso, to }: { titulo: stri
     </Link>
   );
 }
+
+/** Línea semanal del % de descartes marcados «Debería haber pasado», con el objetivo del 10 %. */
+export function GraficoSemanas({ datos, objetivo = 10 }: { datos: { semana: number; total: number; rescatados: number; pct: number | null }[]; objetivo?: number }) {
+  const W = 640, H = 150, l = 30, b = 18, t = 8, r = 12;
+  const max = Math.max(15, objetivo + 5, ...datos.map((d) => d.pct ?? 0));
+  const x = (i: number) => l + (datos.length === 1 ? 0 : (i * (W - l - r)) / (datos.length - 1));
+  const y = (v: number) => H - b - (v / max) * (H - b - t);
+  const con = datos.map((d, i) => ({ d, i })).filter((p) => p.d.pct != null);
+  return (
+    <div className="px-3.5 py-1.5">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Porcentaje semanal de descartes marcados Debería haber pasado, objetivo máximo ${objetivo} %`} className="block h-auto w-full overflow-visible">
+        {[0, Math.round(max / 3), Math.round((2 * max) / 3), max].map((v) => (
+          <g key={v}>
+            <line x1={l} x2={W} y1={y(v)} y2={y(v)} stroke="var(--border)" />
+            <text x={l - 5} y={y(v) + 3} textAnchor="end" className="fill-muted-foreground text-[10px]">{v} %</text>
+          </g>
+        ))}
+        <line x1={l} x2={W} y1={y(objetivo)} y2={y(objetivo)} stroke="var(--foreground)" strokeDasharray="4 3" />
+        <text x={W} y={y(objetivo) - 4} textAnchor="end" className="fill-foreground text-[10px]">objetivo ≤ {objetivo} %</text>
+        {con.length > 1 && <polyline fill="none" stroke={AZUL} strokeWidth={2} strokeLinejoin="round" points={con.map((p) => `${x(p.i)},${y(p.d.pct!)}`).join(" ")} />}
+        {con.map((p) => (
+          <circle key={p.i} cx={x(p.i)} cy={y(p.d.pct!)} r={4} fill={AZUL} stroke="var(--card)" strokeWidth={2}>
+            <title>{`${p.i === datos.length - 1 ? "Esta semana" : `Hace ${datos.length - 1 - p.i} sem`} · ${Math.round(p.d.pct!)} % (${p.d.rescatados} de ${p.d.total})`}</title>
+          </circle>
+        ))}
+        {datos.map((d, i) => (
+          <text key={d.semana} x={x(i)} y={H - 4} textAnchor="middle" className="fill-muted-foreground text-[10px]">{i === datos.length - 1 ? "esta" : `hace ${datos.length - 1 - i} sem`}</text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/** Miles de tokens por día. */
+export function GraficoTokens({ datos }: { datos: { dia: string; tokens: number }[] }) {
+  const W = 640, H = 150, l = 30, b = 18, t = 6;
+  const max = Math.max(1000, ...datos.map((d) => d.tokens));
+  const y = (v: number) => H - b - (v / max) * (H - b - t);
+  const bw = (W - l) / datos.length;
+  const k = (v: number) => `${Math.round(v / 1000)} k`;
+  return (
+    <div className="px-3.5 py-1.5">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Miles de tokens gastados por día" className="block h-auto w-full overflow-visible">
+        {[0, max / 2, max].map((v) => (
+          <g key={v}>
+            <line x1={l} x2={W} y1={y(v)} y2={y(v)} stroke="var(--border)" />
+            <text x={l - 5} y={y(v) + 3} textAnchor="end" className="fill-muted-foreground text-[10px]">{k(v)}</text>
+          </g>
+        ))}
+        {datos.map((d, i) => (
+          <rect key={d.dia} x={l + i * bw + 2} y={y(d.tokens)} width={bw - 4} height={y(0) - y(d.tokens)} rx={2} fill={AZUL}>
+            <title>{`${d.dia} · ${d.tokens.toLocaleString("es-ES")} tokens`}</title>
+          </rect>
+        ))}
+        <text x={l + bw / 2} y={H - 4} textAnchor="middle" className="fill-muted-foreground text-[10px]">hace {datos.length - 1} d</text>
+        <text x={l + (datos.length - 1) * bw + bw / 2} y={H - 4} textAnchor="middle" className="fill-muted-foreground text-[10px]">hoy</text>
+      </svg>
+    </div>
+  );
+}

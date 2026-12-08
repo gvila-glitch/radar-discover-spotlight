@@ -44,7 +44,7 @@ function Kpi({
 
 /**
  * Los cuatro indicadores del piloto (objetivos de quien lleva el producto, no de quien valora): por eso están en
- * «Resultados» y no en «Alertas». Cuentan siempre los últimos 7 días.
+ * el dashboard (solo administradores) y no en «Alertas». Cuentan siempre los últimos 7 días.
  */
 export function Indicadores({ alertas }: { alertas: Alerta[] }) {
   const desde7 = desdePeriodo("7d")?.getTime() ?? 0;
