@@ -1,0 +1,99 @@
+import { CabeceraApp } from "@/components/radar/Nav";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { listAlertas } from "@/lib/alertasRepo";
+import { claveDia, hora24 } from "@/lib/fechas";
+import { nombreVisible, llegada } from "@/lib/metricas";
+import { alertasPorDia, alertasPorHora, altasConVentana, altasTarde, horaDe, llegadaPendientes } from "@/lib/dashboard";
+import { BarraLlegada, CajaGrafico, COLORES, GraficoDias, GraficoHoras, Leyenda, TarjetaDato } from "@/components/radar/GraficosDashboard";
+
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Dashboard · Radar Discover" },
+      { name: "description", content: "Qué necesita atención y cómo está el radar." },
+      { property: "og:title", content: "Dashboard · Radar Discover" },
+      { property: "og:description", content: "Qué necesita atención y cómo está el radar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Dashboard,
+});
+
+const DIAS = 14;
+
+export function Dashboard() {
+  const { data = [], isLoading, isError } = useQuery({
+    queryKey: ["alertas", `${DIAS}d`],
+    queryFn: () => listAlertas(new Date(Date.now() - (DIAS + 1) * 86_400_000)),
+  });
+  const d = useMemo(() => {
+    const ventana = altasConVentana(data);
+    return {
+      ventana,
+      tarde: altasTarde(data),
+      pendientes: data.filter((a) => a.estado === "pendiente").length,
+      horas: alertasPorHora(data),
+      dias: alertasPorDia(data, DIAS),
+      llegada: llegadaPendientes(data),
+    };
+  }, [data]);
+  const horaActual = horaDe(new Date().toISOString());
+  return (
+    <div className="min-h-screen">
+      <CabeceraApp />
+      <main className="w-full px-4 py-5 lg:px-6">
+        <h2 className="text-3xl font-semibold tracking-tight">Dashboard</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">Lo que necesita atención y cómo está el radar.</p>
+        {isError ? (
+          <p role="alert" className="mt-5 text-sm text-destructive">No se pudieron cargar las alertas. Inténtalo de nuevo.</p>
+        ) : isLoading ? (
+          <p className="mt-5 text-sm text-muted-foreground">Cargando…</p>
+        ) : (
+          <>
+            <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Requiere atención</h3>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <TarjetaDato to="/" titulo="Altas por valorar con ventana abierta" valor={d.ventana.length} />
+              <TarjetaDato to="/" titulo="Altas que se han quedado «tarde»" valor={d.tarde.length} aviso={d.tarde.length > 0} />
+              <TarjetaDato to="/" titulo="Pendientes de valorar en total" valor={d.pendientes} />
+            </div>
+            <div className="mt-3 grid gap-3 lg:grid-cols-[5fr_5fr_4fr]">
+              <CajaGrafico titulo="Alertas emitidas por hora" detalle="hoy">
+                <GraficoHoras datos={d.horas} horaActual={horaActual} />
+                <Leyenda items={[{ color: COLORES.alta, texto: "Alta" }, { color: COLORES.media, texto: "Media" }]} />
+              </CajaGrafico>
+              <CajaGrafico titulo="Alertas emitidas por día" detalle={`últimos ${DIAS} días`}>
+                <GraficoDias datos={d.dias} />
+                <Leyenda items={[{ color: "color-mix(in oklab, var(--ok) 25%, white)", texto: "Franja objetivo (3–8 al día)" }]} />
+              </CajaGrafico>
+              <CajaGrafico titulo="Llegada de las pendientes">
+                <BarraLlegada datos={d.llegada} />
+                <h4 className="px-3.5 pt-3 text-sm font-semibold">Altas con ventana abierta</h4>
+                {d.ventana.length ? (
+                  <ul className="mt-1 pb-2 text-sm">
+                    {d.ventana.slice(0, 4).map((a) => (
+                      <li key={a.id}>
+                        <Link to="/" className="flex items-baseline gap-2 border-t px-3.5 py-1.5 hover:bg-muted">
+                          <b className="min-w-0 truncate">{nombreVisible(a.entidad)}</b>
+                          <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
+                            <span className="text-ok">{llegada(a.medios_discover).label}</span> · {hora24(a.creada_en)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="px-3.5 pb-3 pt-1 text-sm text-muted-foreground">Ahora mismo no hay ninguna.</p>
+                )}
+              </CajaGrafico>
+            </div>
+            <p className="mt-4 text-xs text-muted-foreground">Hoy es {claveDia(new Date())}. El estado de las fuentes y de la IA llega en los siguientes pasos.</p>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

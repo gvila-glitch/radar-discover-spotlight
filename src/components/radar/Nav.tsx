@@ -109,6 +109,9 @@ function PanelMenu({ onCerrar }: { onCerrar: () => void }) {
           </button>
         </div>
         <nav aria-label="Secciones" className="flex flex-col gap-0.5 p-2">
+          <Link to="/dashboard" onClick={onCerrar} className={item} activeProps={act}>
+            Dashboard
+          </Link>
           <Link
             to="/"
             onClick={onCerrar}
