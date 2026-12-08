@@ -57,7 +57,7 @@ describe("Menú hamburguesa", () => {
     expect(screen.getByRole("link", { name: "Alertas" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Discover ahora" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Resultados" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Resultados" })).not.toBeInTheDocument();
   });
 
   it("para administradores, enseña Configuración con todos sus apartados", () => {

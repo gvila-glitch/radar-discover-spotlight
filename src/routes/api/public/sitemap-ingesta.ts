@@ -16,6 +16,7 @@ export const Route = createFileRoute('/api/public/sitemap-ingesta')({
           const { error } = await db.from('piezas_publicadas').upsert(piezas, { onConflict: 'url', ignoreDuplicates: true });
           if (error) throw new Error('No se pudo guardar la lectura del sitemap.');
         }
+        await db.from('config').upsert({ clave: 'estado_sitemap', valor: new Date().toISOString() }, { onConflict: 'clave' });
         await db.rpc('limpiar_piezas_publicadas');
         console.info(`[sitemap-ingesta] ${piezas.length} piezas leídas.`);
         return Response.json({ piezas_leidas: piezas.length, ejemplo: piezas[0]?.titulo ?? null });

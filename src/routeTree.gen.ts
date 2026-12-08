@@ -16,7 +16,6 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedConfiguracionRouteImport } from './routes/_authenticated/configuracion'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDiscoverMapRouteImport } from './routes/_authenticated/discover-map'
-import { Route as AuthenticatedResultadosRouteImport } from './routes/_authenticated/resultados'
 import { Route as ApiPublicResumenEmailRouteImport } from './routes/api/public/resumen-email'
 import { Route as ApiPublicSitemapIngestaRouteImport } from './routes/api/public/sitemap-ingesta'
 import { Route as ApiPublicSnoopReceptorRouteImport } from './routes/api/public/snoop-receptor'
@@ -61,11 +60,6 @@ const AuthenticatedDiscoverMapRoute =
     path: '/discover-map',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedResultadosRoute = AuthenticatedResultadosRouteImport.update({
-  id: '/resultados',
-  path: '/resultados',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const ApiPublicResumenEmailRoute = ApiPublicResumenEmailRouteImport.update({
   id: '/api/public/resumen-email',
   path: '/api/public/resumen-email',
@@ -110,7 +104,6 @@ export interface FileRoutesByFullPath {
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/discover-map': typeof AuthenticatedDiscoverMapRoute
-  '/resultados': typeof AuthenticatedResultadosRoute
   '/api/public/resumen-email': typeof ApiPublicResumenEmailRoute
   '/api/public/sitemap-ingesta': typeof ApiPublicSitemapIngestaRoute
   '/api/public/snoop-receptor': typeof ApiPublicSnoopReceptorRoute
@@ -125,7 +118,6 @@ export interface FileRoutesByTo {
   '/configuracion': typeof AuthenticatedConfiguracionRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/discover-map': typeof AuthenticatedDiscoverMapRoute
-  '/resultados': typeof AuthenticatedResultadosRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/public/resumen-email': typeof ApiPublicResumenEmailRoute
   '/api/public/sitemap-ingesta': typeof ApiPublicSitemapIngestaRoute
@@ -143,7 +135,6 @@ export interface FileRoutesById {
   '/_authenticated/configuracion': typeof AuthenticatedConfiguracionRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/discover-map': typeof AuthenticatedDiscoverMapRoute
-  '/_authenticated/resultados': typeof AuthenticatedResultadosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/public/resumen-email': typeof ApiPublicResumenEmailRoute
   '/api/public/sitemap-ingesta': typeof ApiPublicSitemapIngestaRoute
@@ -162,7 +153,6 @@ export interface FileRouteTypes {
     | '/configuracion'
     | '/dashboard'
     | '/discover-map'
-    | '/resultados'
     | '/api/public/resumen-email'
     | '/api/public/sitemap-ingesta'
     | '/api/public/snoop-receptor'
@@ -177,7 +167,6 @@ export interface FileRouteTypes {
     | '/configuracion'
     | '/dashboard'
     | '/discover-map'
-    | '/resultados'
     | '/'
     | '/api/public/resumen-email'
     | '/api/public/sitemap-ingesta'
@@ -194,7 +183,6 @@ export interface FileRouteTypes {
     | '/_authenticated/configuracion'
     | '/_authenticated/dashboard'
     | '/_authenticated/discover-map'
-    | '/_authenticated/resultados'
     | '/_authenticated/'
     | '/api/public/resumen-email'
     | '/api/public/sitemap-ingesta'
@@ -269,13 +257,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDiscoverMapRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/resultados': {
-      id: '/_authenticated/resultados'
-      path: '/resultados'
-      fullPath: '/resultados'
-      preLoaderRoute: typeof AuthenticatedResultadosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/api/public/resumen-email': {
       id: '/api/public/resumen-email'
       path: '/api/public/resumen-email'
@@ -332,7 +313,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConfiguracionRoute: typeof AuthenticatedConfiguracionRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDiscoverMapRoute: typeof AuthenticatedDiscoverMapRoute
-  AuthenticatedResultadosRoute: typeof AuthenticatedResultadosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
 }
 
@@ -340,7 +320,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConfiguracionRoute: AuthenticatedConfiguracionRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDiscoverMapRoute: AuthenticatedDiscoverMapRoute,
-  AuthenticatedResultadosRoute: AuthenticatedResultadosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
 }
 
