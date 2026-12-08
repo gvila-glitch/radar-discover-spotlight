@@ -329,3 +329,39 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(screen.queryByRole("region", { name: "Por qué ahora" })).not.toBeInTheDocument();
   });
 });
+
+describe("cronología de «Por qué ahora»", () => {
+  afterEach(cleanup);
+  it("con X antes de la alerta: tres puntos (entra en X, alerta, ahora) con su hora", () => {
+    render(<Detalle a={YOLANDA} onValorar={() => {}} />);
+    const c = screen.getByRole("group", { name: "Cronología" });
+    expect(within(c).getByText("entra en X")).toBeInTheDocument();
+    expect(within(c).getByText("alerta")).toBeInTheDocument();
+    expect(within(c).getByText("ahora")).toBeInTheDocument();
+  });
+  it("sin señal en X no sale", () => {
+    render(
+      <Detalle
+        a={alerta({
+          x_posicion: null,
+          x_desde: null,
+          trends_activo: true,
+          trends_crecimiento: "1000+",
+        })}
+        onValorar={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("group", { name: "Cronología" })).not.toBeInTheDocument();
+  });
+  it("pasadas las 24 h de seguimiento se quita «ahora»", () => {
+    render(
+      <Detalle
+        a={alerta({ creada_en: hace(60 * 30), x_posicion: 5, x_desde: hace(60 * 31) })}
+        onValorar={() => {}}
+      />,
+    );
+    const c = screen.getByRole("group", { name: "Cronología" });
+    expect(within(c).queryByText("ahora")).not.toBeInTheDocument();
+    expect(within(c).getByText("alerta")).toBeInTheDocument();
+  });
+});

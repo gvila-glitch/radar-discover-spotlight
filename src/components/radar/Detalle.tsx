@@ -10,6 +10,7 @@ import { DesglosePuntos } from "./Puntos";
 import { InfoAyuda } from "./InfoAyuda";
 import { AYUDA_COMPETENCIA, AYUDA_INTERESA, AYUDA_POR_QUE_AHORA, AyudaMedios, AyudaValoracion } from "./textosAyuda";
 import { BloqueAutoridad, EtiquetaAutoridad } from "./Autoridad";
+import { Cronologia } from "./Cronologia";
 import { enlaceX, leerContexto } from "@/lib/contexto";
 import { MOTIVOS_RUIDO, sugerenciaNoCubrimos, type MotivoRuido } from "@/lib/ruido";
 
@@ -113,6 +114,7 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos 
             ) : null}
           </ul>
         )}
+        {a.x_posicion ? <Cronologia xDesde={a.x_desde} creada={a.creada_en} /> : null}
       </BloqueFicha>}
 
       {hayCompetencia && <BloqueFicha titulo="Competencia en Discover" icono={Newspaper} ayuda={AYUDA_COMPETENCIA}>
