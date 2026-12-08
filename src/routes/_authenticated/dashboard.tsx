@@ -1,11 +1,15 @@
 import { CabeceraApp } from "@/components/radar/Nav";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
 import { listAlertas } from "@/lib/alertasRepo";
-import { claveDia, hora24 } from "@/lib/fechas";
+import { hora24 } from "@/lib/fechas";
 import { nombreVisible, llegada } from "@/lib/metricas";
 import { alertasPorDia, alertasPorHora, altasConVentana, altasTarde, horaDe, llegadaPendientes } from "@/lib/dashboard";
+import { leerEstadoFuentes } from "@/lib/estadoFuentes.functions";
+import { evaluarFuentes } from "@/lib/estadoFuentes";
+import { EstadoFuentes, FranjaEstado } from "@/components/radar/EstadoFuentes";
 import { BarraLlegada, CajaGrafico, COLORES, GraficoDias, GraficoHoras, Leyenda, TarjetaDato } from "@/components/radar/GraficosDashboard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -30,6 +34,10 @@ export function Dashboard() {
     queryKey: ["alertas", `${DIAS}d`],
     queryFn: () => listAlertas(new Date(Date.now() - (DIAS + 1) * 86_400_000)),
   });
+  const pedirFuentes = useServerFn(leerEstadoFuentes);
+  const fuentesQ = useQuery({ queryKey: ["estado-fuentes"], queryFn: () => pedirFuentes(), refetchInterval: 5 * 60_000 });
+  const ahora = Date.now();
+  const fuentes = useMemo(() => (fuentesQ.data ? evaluarFuentes(fuentesQ.data) : null), [fuentesQ.data]);
   const d = useMemo(() => {
     const ventana = altasConVentana(data);
     return {
@@ -48,6 +56,7 @@ export function Dashboard() {
       <main className="w-full px-4 py-5 lg:px-6">
         <h2 className="text-3xl font-semibold tracking-tight">Dashboard</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">Lo que necesita atención y cómo está el radar.</p>
+        {fuentes && <FranjaEstado fuentes={fuentes} />}
         {isError ? (
           <p role="alert" className="mt-5 text-sm text-destructive">No se pudieron cargar las alertas. Inténtalo de nuevo.</p>
         ) : isLoading ? (
@@ -90,7 +99,15 @@ export function Dashboard() {
                 )}
               </CajaGrafico>
             </div>
-            <p className="mt-4 text-xs text-muted-foreground">Hoy es {claveDia(new Date())}. El estado de las fuentes y de la IA llega en los siguientes pasos.</p>
+            <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">¿Está el radar sano?</h3>
+            {fuentes ? (
+              <div className="grid gap-3 lg:grid-cols-2">
+                <EstadoFuentes fuentes={fuentes} ahora={ahora} />
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{fuentesQ.isError ? "No se pudo leer el estado de las fuentes." : "Cargando el estado de las fuentes…"}</p>
+            )}
+            <p className="mt-4 text-xs text-muted-foreground">El estado de la IA llega en el siguiente paso.</p>
           </>
         )}
       </main>
