@@ -1,3 +1,4 @@
+import { CabeceraApp } from "@/components/radar/Nav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { listAlertas } from "@/lib/alertasRepo";
@@ -28,11 +29,7 @@ export function Resultados() {
   } = useQuery({ queryKey: ["alertas", "7d"], queryFn: () => listAlertas(desdePeriodo("7d")) });
   return (
     <div className="min-h-screen">
-      <header className="border-b border-caja bg-card">
-        <div className="mx-auto flex max-w-7xl items-center px-4 py-3">
-          <h1 className="tracking-tight text-xl font-semibold">Radar Discover</h1>
-        </div>
-      </header>
+      <CabeceraApp />
       <main className="mx-auto max-w-7xl px-4 py-6">
         <h2 className="tracking-tight text-3xl font-semibold">Resultados</h2>
         <p className="mt-2">Cómo está funcionando el radar, para el seguimiento del piloto.</p>

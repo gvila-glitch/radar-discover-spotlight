@@ -1,77 +1,161 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Bell, Settings, PanelLeftClose, PanelLeftOpen, ChevronDown, Activity, ChartColumn } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { esAdmin } from "@/lib/configRepo";
 import { APARTADOS } from "@/lib/configApartados";
 
-// Menú lateral: plegado la primera vez y recuerda en el navegador lo que elige cada persona. En Configuración se
-// despliega solo (sus apartados solo están aquí) y al salir vuelve a como estaba.
-const CLAVE_MENU = "radar_menu_abierto_v1";
-const leerMenu = (): boolean => {
-  try { return window.localStorage.getItem(CLAVE_MENU) === "1"; } catch { return false; }
-};
-const guardarMenu = (abierto: boolean) => {
-  try { window.localStorage.setItem(CLAVE_MENU, abierto ? "1" : "0"); } catch { /* sin almacenamiento: vale para esta visita */ }
-};
+// Cabecera común a todas las secciones: botón de menú (☰), logo y, a la derecha, lo que ponga cada página. El menú se
+// abre ENCIMA del contenido (no lo empuja) y se cierra con ✕, con Esc, pulsando fuera o al elegir una sección.
 
-export function Sidebar() {
-  const { data: admin } = useQuery({ queryKey: ["es_admin"], queryFn: esAdmin });
-  const [elegida, setElegida] = useState(false);
-  useEffect(() => { setElegida(leerMenu()); }, []);
-  const enConfig = useLocation({ select: (l) => l.pathname.startsWith("/configuracion") });
-  const [plegadaEnConfig, setPlegadaEnConfig] = useState(false);
-  useEffect(() => { if (!enConfig) setPlegadaEnConfig(false); }, [enConfig]);
-  const abierta = elegida || (enConfig && !plegadaEnConfig);
-  const alternar = () => {
-    if (abierta) { setElegida(false); guardarMenu(false); if (enConfig) setPlegadaEnConfig(true); }
-    else { setElegida(true); guardarMenu(true); setPlegadaEnConfig(false); }
-  };
-  const [sub, setSub] = useState(true);
-  const item = "flex items-center gap-3 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground";
-  const act = { className: "bg-accent font-medium text-foreground" };
+/** Logo de Radar. El archivo tiene fondo blanco: «multiply» lo hace invisible sobre la cabecera; en modo oscuro va sobre una pastilla blanca. */
+export function Logo({ className }: { className?: string }) {
   return (
-    <aside className={cn("sticky top-0 flex h-screen shrink-0 flex-col border-r border-caja bg-card p-2 transition-[width]", abierta ? "w-52" : "w-14")}>
-      <button onClick={alternar} aria-label={abierta ? "Plegar menú" : "Desplegar menú"} className="mb-3 self-end rounded-md p-2 text-muted-foreground hover:bg-muted">
-        {abierta ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+    <img
+      src="/logo-radar.png"
+      alt="Radar Discover"
+      className={cn(
+        "h-5 w-auto mix-blend-multiply dark:rounded-sm dark:bg-white dark:px-1.5 dark:py-0.5 dark:mix-blend-normal",
+        className,
+      )}
+    />
+  );
+}
+
+export function CabeceraApp({ children }: { children?: ReactNode }) {
+  return (
+    <header className="border-b border-caja bg-card">
+      <div className="flex flex-wrap items-center gap-3 px-2 py-2 pr-4">
+        <MenuHamburguesa />
+        <h1 className="flex items-center">
+          <Logo />
+        </h1>
+        <span className="text-xs text-muted-foreground">prototipo</span>
+        {children}
+      </div>
+    </header>
+  );
+}
+
+export function MenuHamburguesa() {
+  const [abierto, setAbierto] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  const yaAbierto = useRef(false);
+  // Al cerrar, el foco vuelve al botón ☰.
+  useEffect(() => {
+    if (abierto) yaAbierto.current = true;
+    else if (yaAbierto.current) boton.current?.focus();
+  }, [abierto]);
+  return (
+    <>
+      <button
+        ref={boton}
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-label="Abrir menú"
+        aria-expanded={abierto}
+        aria-controls="menu-principal"
+        className="grid size-10 place-items-center rounded-md text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Menu aria-hidden className="size-5" />
       </button>
-      <nav aria-label="Secciones" className="flex flex-col gap-1">
-        <Link to="/" className={item} activeProps={act} activeOptions={{ exact: true }} title="Alertas">
-          <Bell className="size-4 shrink-0" />{abierta && "Alertas"}
-        </Link>
-        <Link to="/discover-map" className={item} activeProps={act} title="Discover ahora">
-          <Activity className="size-4 shrink-0" />{abierta && "Discover ahora"}
-        </Link>
-        <Link to="/resultados" className={item} activeProps={act} title="Resultados">
-          <ChartColumn className="size-4 shrink-0" />{abierta && "Resultados"}
-        </Link>
-        {admin && (
-          <div>
-            <div className="flex items-center">
-              <Link to="/configuracion" search={{ apartado: "perfil" }} onClick={() => { setSub(true); setPlegadaEnConfig(false); }} className={cn(item, "flex-1")} activeProps={act} title="Configuración">
-                <Settings className="size-4 shrink-0" />{abierta && "Configuración"}
+      {abierto && <PanelMenu onCerrar={() => setAbierto(false)} />}
+    </>
+  );
+}
+
+function PanelMenu({ onCerrar }: { onCerrar: () => void }) {
+  const { data: admin } = useQuery({ queryKey: ["es_admin"], queryFn: esAdmin });
+  const enConfig = useLocation({ select: (l) => l.pathname.startsWith("/configuracion") });
+  const cerrar = useRef<HTMLButtonElement>(null);
+  // Al abrir, el foco va al ✕; Esc cierra.
+  useEffect(() => {
+    cerrar.current?.focus();
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCerrar();
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [onCerrar]);
+
+  const item =
+    "block rounded-sm px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground";
+  const act = {
+    className: "bg-accent font-medium text-foreground shadow-[inset_3px_0_0_var(--primary)]",
+  };
+  return (
+    <>
+      <div
+        aria-hidden
+        onClick={onCerrar}
+        className="fixed inset-0 z-40 bg-black/40 animate-in fade-in duration-150"
+      />
+      <aside
+        id="menu-principal"
+        aria-label="Menú principal"
+        className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[86vw] flex-col border-r border-caja bg-card shadow-xl animate-in slide-in-from-left duration-200"
+      >
+        <div className="flex items-center gap-2 border-b p-2">
+          <Logo />
+          <button
+            ref={cerrar}
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar menú"
+            className="ml-auto grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+        <nav aria-label="Secciones" className="flex flex-col gap-0.5 p-2">
+          <Link
+            to="/"
+            onClick={onCerrar}
+            className={item}
+            activeProps={act}
+            activeOptions={{ exact: true }}
+          >
+            Alertas
+          </Link>
+          <Link to="/discover-map" onClick={onCerrar} className={item} activeProps={act}>
+            Discover ahora
+          </Link>
+          <Link to="/resultados" onClick={onCerrar} className={item} activeProps={act}>
+            Resultados
+          </Link>
+          {admin && (
+            <>
+              <Link
+                to="/configuracion"
+                search={{ apartado: "perfil" }}
+                onClick={onCerrar}
+                className={cn(item, enConfig && "font-medium text-foreground")}
+              >
+                Configuración
               </Link>
-              {abierta && (
-                <button onClick={() => setSub((v) => !v)} aria-label={sub ? "Ocultar apartados" : "Mostrar apartados"} aria-expanded={sub} className="rounded-md p-2 text-muted-foreground hover:bg-muted">
-                  <ChevronDown className={cn("size-4 transition-transform", !sub && "-rotate-90")} />
-                </button>
-              )}
-            </div>
-            {abierta && sub && (
-              <div className="ml-4 mt-1 flex flex-col gap-0.5 border-l pl-2">
+              <div className="mb-1.5 ml-5 flex flex-col border-l">
                 {APARTADOS.map((a) => (
-                  <Link key={a.id} to="/configuracion" search={{ apartado: a.id }} activeOptions={{ includeSearch: true }}
-                    className={cn("rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground", !enConfig && "opacity-90")}
-                    activeProps={{ className: "bg-accent font-medium text-foreground" }}>
+                  <Link
+                    key={a.id}
+                    to="/configuracion"
+                    search={{ apartado: a.id }}
+                    onClick={onCerrar}
+                    activeOptions={{ includeSearch: true }}
+                    className="px-3 py-2 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                    activeProps={{ className: "bg-accent font-medium text-foreground" }}
+                  >
                     {a.label}
                   </Link>
                 ))}
               </div>
-            )}
-          </div>
-        )}
-      </nav>
-    </aside>
+            </>
+          )}
+        </nav>
+        <p className="mt-auto border-t px-4 py-3 text-xs text-muted-foreground">
+          Radar Discover · prototipo
+        </p>
+      </aside>
+    </>
   );
 }
