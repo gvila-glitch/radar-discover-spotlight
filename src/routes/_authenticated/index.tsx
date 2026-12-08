@@ -202,10 +202,9 @@ export function Index() {
   const nMasFiltros = [autoridad !== "todas", fuente !== "todas"].filter(Boolean).length;
   const verMasFiltros = masFiltros || nMasFiltros > 0;
 
-  // Cabecera de la caja de la lista, igual en las tres pestañas: las pestañas y, debajo, los filtros de esa pestaña.
+  // Cabecera de la caja de la lista, igual en las tres vistas: el filtro «Ver» y, en la misma fila, los filtros de esa vista.
   const cabeceraLista = (
     <div className="border-b">
-      <SelectorVistas vista={vista} onCambio={setVista} cuentas={{ alertas: isLoading ? null : visibles.length, descartes: qd.isLoading ? null : descartes.length, todas: isLoading || qd.isLoading ? null : visibles.length + descartes.length }} />
       {/* En el móvil, los filtros van tras un botón para que la lista se vea enseguida. */}
       <div className="flex items-center gap-2 border-t px-3 py-2 lg:hidden">
         <button type="button" aria-expanded={filtrosMovil} onClick={() => setFiltrosMovil((v) => !v)} className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium">
@@ -214,7 +213,10 @@ export function Index() {
         <span className="text-xs text-muted-foreground">{resumenFiltros}</span>
       </div>
       {/* Los filtros en una sola línea: el nombre encima de cada desplegable (al lado no caben en la caja de la lista). */}
-      <div className={cn("flex flex-wrap items-end gap-x-4 gap-y-2 border-t bg-muted/60 px-3 py-2", !filtrosMovil && "max-lg:hidden")}>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-t bg-muted/60 px-3 py-2">
+        <SelectorVistas vista={vista} onCambio={setVista} cuentas={{ alertas: isLoading ? null : visibles.length, descartes: qd.isLoading ? null : descartes.length, todas: isLoading || qd.isLoading ? null : visibles.length + descartes.length }} />
+        {/* «Ver» se ve siempre; el resto de filtros, en el móvil, tras el botón «Filtros». */}
+        <div className={cn("contents", !filtrosMovil && "max-lg:hidden")}>
         <Selector apilado id="f-periodo" label="Periodo" value={periodo} onChange={setPeriodo} options={OPCIONES_PERIODO} />
         {vista !== "descartes" && <>
           <Selector apilado id="f-estado" label="Estado" value={estado} onChange={setEstado} options={OPCIONES_ESTADO} />
@@ -230,8 +232,9 @@ export function Index() {
           <Selector apilado id="f-senal" label="Señal" value={senal} onChange={setSenal} options={OPCIONES_SENAL} />
           <Selector apilado id="f-revision" label="Revisión" value={revision} onChange={setRevision} options={[{ value: "todos", label: "Todos" }, { value: "marcados", label: "Marcados" }, { value: "sin_marcar", label: "Sin marcar" }]} />
         </>}
+        </div>
       </div>
-      {/* Solo con algún filtro cambiado: cuántas se ven y cómo volver (sin filtros, el número ya va en la pestaña). */}
+      {/* Solo con algún filtro cambiado: cuántas se ven y cómo volver (sin filtros, el número ya va en «Ver»). */}
       {filtrosActivos && (
         <p className={cn("flex items-center gap-3 border-t bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground", !filtrosMovil && "max-lg:hidden")}>
           <span className="tabular-nums">{vista === "descartes" ? `${descartes.length} descartes` : `${visibles.length} de ${delPeriodo.length}`}</span>

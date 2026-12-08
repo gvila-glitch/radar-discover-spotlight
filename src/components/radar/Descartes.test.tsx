@@ -81,7 +81,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SelectorVistas", () => {
-  it("tres pestañas con el número entre paréntesis", () => {
+  it("filtro «Ver» con tres opciones y el número entre paréntesis", () => {
     const onCambio = vi.fn();
     render(
       <SelectorVistas
@@ -90,15 +90,11 @@ describe("SelectorVistas", () => {
         cuentas={{ alertas: 12, descartes: 7, todas: 19 }}
       />,
     );
-    expect(screen.getByRole("tab", { name: "Alertas (12)" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    expect(screen.getByRole("tab", { name: "Descartes IA (7)" })).toHaveAttribute(
-      "aria-selected",
-      "false",
-    );
-    fireEvent.click(screen.getByRole("tab", { name: "Todas (19)" }));
+    const ver = screen.getByLabelText("Ver") as HTMLSelectElement;
+    expect(ver.value).toBe("alertas");
+    expect(screen.getByRole("option", { name: "Alertas (12)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Descartes IA (7)" })).toBeInTheDocument();
+    fireEvent.change(ver, { target: { value: "todas" } });
     expect(onCambio).toHaveBeenCalledWith("todas");
   });
 });

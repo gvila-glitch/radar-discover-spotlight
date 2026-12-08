@@ -38,7 +38,7 @@ export function EstadoTag({ e }: { e: Estado }) {
  * también después de elegir con el ratón y parecía un fallo). `apilado`: el nombre encima del desplegable, para que
  * quepan varios en una línea estrecha (la caja de la lista). */
 export function Selector<T extends string>({ label, value, options, onChange, id, apilado = false }: {
-  label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; id: string; apilado?: boolean;
+  label: string; value: T; options: { value: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void; id: string; apilado?: boolean;
 }) {
   return (
     <div className={cn("flex", apilado ? "flex-col items-start" : "items-center gap-2")}>
@@ -50,7 +50,7 @@ export function Selector<T extends string>({ label, value, options, onChange, id
           onChange={(e) => onChange(e.target.value as T)}
           className="cursor-pointer appearance-none border-b border-input bg-transparent py-1 pr-5 text-sm text-foreground focus:outline-none focus-visible:border-primary focus-visible:shadow-[0_1px_0_0_var(--primary)]"
         >
-          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
         </select>
         <ChevronDown aria-hidden className="pointer-events-none absolute right-0 size-3 text-muted-foreground" />
       </span>
