@@ -28,6 +28,7 @@ import { OPCIONES_AUTORIDAD, OPCIONES_ESTADO, OPCIONES_FUENTE, pasaAutoridad, pa
 import { SelectorVistas, VistaDescartes, VistaTodas, type Vista } from "@/components/radar/Descartes";
 import { ContenidoAlerta } from "@/components/radar/ItemAlerta";
 import { usePiezasPorAlerta } from "@/components/radar/usePiezas";
+import { useDominioPropio } from "@/components/radar/useDominioPropio";
 import { leerAutoridad } from "@/lib/autoridad.functions";
 import { AutoridadProvider } from "@/components/radar/Autoridad";
 
@@ -104,6 +105,7 @@ export function Index() {
   const visibles = delPeriodo.filter((a) => (prio === "todas" || a.prioridad === prio) && pasaEstado(a.estado, estado) && pasaFuente(a, fuente) && pasaAutoridad(qa.data?.temas[a.entidad]?.nivel, autoridad));
   const actual = visibles.find((a) => a.id === sel) ?? visibles[0];
   const { piezas } = usePiezasPorAlerta(data);
+  const propio = useDominioPropio();
   const filtrosActivos = prio !== "todas" || estado !== "sin_ruido" || fuente !== "todas" || autoridad !== "todas" || periodo !== "hoy" || senal !== "todas" || revision !== "todos";
   const restablecer = () => { setPrio("todas"); setEstado("sin_ruido"); setFuente("todas"); setAutoridad("todas"); setPeriodo("hoy"); setSenal("todas"); setRevision("todos"); };
 
@@ -270,7 +272,7 @@ export function Index() {
         {vista === "descartes" ? (
           <VistaDescartes descartes={descartes} cargando={qd.isLoading} error={qd.isError} esAdmin={admin} cabecera={cabeceraLista} />
         ) : vista === "todas" ? (
-          <VistaTodas alertas={visibles} descartes={descartes} esAdmin={admin} onValorar={(a, e, u) => onValorar(a, e, u ?? null)} onMotivo={onMotivo} onNoCubrimos={onNoCubrimos} cabecera={cabeceraLista} />
+          <VistaTodas alertas={visibles} descartes={descartes} esAdmin={admin} onValorar={(a, e, u) => onValorar(a, e, u ?? null)} onMotivo={onMotivo} onNoCubrimos={onNoCubrimos} cabecera={cabeceraLista} propio={propio} />
         ) : (
         <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]">
           <div className="min-w-0 self-start border border-caja bg-card">
@@ -287,7 +289,7 @@ export function Index() {
                         onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
                         className={cn("group relative flex cursor-pointer gap-3 @[600px]:items-center px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                           on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
-                        <ContenidoAlerta a={a} pieza={piezas.has(a.id)} />
+                        <ContenidoAlerta a={a} pieza={piezas.has(a.id)} propio={propio} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
                         {a.estado === "pendiente" && (
                           <div className="absolute inset-y-0 right-0 hidden w-32 @[600px]:w-72 items-center justify-end bg-inherit pr-3 group-hover:flex">
@@ -319,7 +321,7 @@ export function Index() {
                   <button type="button" aria-label="Alerta siguiente" disabled={posicion >= visibles.length - 1} onClick={() => irA(visibles[posicion + 1])} className="grid size-9 place-items-center rounded-md border disabled:opacity-40"><ChevronRight aria-hidden className="size-4" /></button>
                 </span>
               </div>
-              <Detalle a={actual} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} />
+              <Detalle a={actual} propio={propio} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} />
             </> : null}
           </div>
         </div>

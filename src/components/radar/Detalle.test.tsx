@@ -386,3 +386,17 @@ describe("posible pieza nuestra ya publicada", () => {
     expect(screen.queryByRole("region", { name: "Posible pieza nuestra ya publicada" })).not.toBeInTheDocument();
   });
 });
+
+describe("llegada cuando ya estamos en Discover", () => {
+  const a = alerta({ medios_discover: 7, medios_lista: ["ej.es", "a.com", "b.com", "c.com", "d.com", "e.com", "f.com"] });
+  it("con nuestro dominio: «Hemos sido los primeros», sin «tarde», y cuenta los que llegaron después", () => {
+    render(<Detalle a={a} propio="ej.es" onValorar={vi.fn()} />);
+    expect(screen.getByText(/Hemos sido los primeros en Discover · 6 medios después/)).toBeInTheDocument();
+    expect(screen.queryByText(/tarde/)).not.toBeInTheDocument();
+  });
+  it("sin dominio configurado se comporta como antes", () => {
+    render(<Detalle a={a} onValorar={vi.fn()} />);
+    expect(screen.getByText(/7 medios en Discover/)).toBeInTheDocument();
+    expect(screen.getAllByText(/tarde/).length).toBeGreaterThan(0);
+  });
+});

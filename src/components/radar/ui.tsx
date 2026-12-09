@@ -1,17 +1,19 @@
+import { llegadaAlerta } from "@/lib/llegadaNuestra";
 import { ChevronDown, Info, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { llegada, sinDatosDiscover } from "@/lib/metricas";
+import { sinDatosDiscover } from "@/lib/metricas";
 import { InfoAyuda } from "./InfoAyuda";
 import type { Alerta, Estado, Prioridad } from "@/lib/types";
 
 const nivelCls = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
 
-export function LlegadaTag({ a }: { a: Pick<Alerta, "entidad" | "medios_discover"> }) {
+export function LlegadaTag({ a, propio = null }: { a: Pick<Alerta, "entidad" | "medios_discover" | "medios_lista">; propio?: string | null }) {
   if (sinDatosDiscover(a)) return null;
-  const l = llegada(a.medios_discover);
+  const l = llegadaAlerta(a, propio);
   const ya = a.medios_discover === 1 ? "Ya hay 1 medio" : `Ya hay ${a.medios_discover} medios`;
-  return <span title={`${ya} en Discover: llegaríamos los ${l.puesto}.º`} className={cn("tabular-nums text-xs whitespace-nowrap", nivelCls[l.nivel])}>{l.label}</span>;
+  const titulo = l.nuestra ? (l.antes === 0 ? "Hemos sido los primeros en Discover" : `Entramos los ${l.puesto}.º en Discover (${l.antes} medios antes)`) : `${ya} en Discover: llegaríamos los ${l.puesto}.º`;
+  return <span title={titulo} className={cn("tabular-nums text-xs whitespace-nowrap", nivelCls[l.nivel])}>{l.label}</span>;
 }
 
 export function PrioridadTag({ p }: { p: Prioridad }) {

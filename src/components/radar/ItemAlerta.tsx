@@ -1,7 +1,8 @@
 import { FileCheck, Radar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { horaOFecha } from "@/lib/fechas";
-import { llegada, nombreVisible } from "@/lib/metricas";
+import { nombreVisible } from "@/lib/metricas";
+import { llegadaAlerta } from "@/lib/llegadaNuestra";
 import type { Alerta } from "@/lib/types";
 import { EstadoTag, LlegadaTag, PrioridadTag } from "./ui";
 import { AutoridadLista } from "./Autoridad";
@@ -11,7 +12,7 @@ import { AutoridadLista } from "./Autoridad";
  * Como en el correo sin leer: las pendientes, con el nombre en negrita; las ya valoradas, en letra normal y gris.
  * La llegada («4.º · justo», «7.º · tarde») solo sale cuando avisa de algo: «a tiempo» es lo normal y no se repite.
  */
-export function ContenidoAlerta({ a, pieza = false }: { a: Alerta; pieza?: boolean }) {
+export function ContenidoAlerta({ a, pieza = false, propio = null }: { a: Alerta; pieza?: boolean; propio?: string | null }) {
   const medios = `En Discover: ${a.medios_discover} ${a.medios_discover === 1 ? "medio" : "medios"}`;
   const pendiente = a.estado === "pendiente";
   return (
@@ -43,8 +44,8 @@ export function ContenidoAlerta({ a, pieza = false }: { a: Alerta; pieza?: boole
       {/* Lista estrecha: etiquetas apiladas. Lista ancha (≥ 600 px): tres columnas alineadas, con los mismos textos. */}
       <div className="flex shrink-0 flex-col items-end gap-1 @[600px]:grid @[600px]:grid-cols-[58px_92px_76px] @[600px]:items-center @[600px]:justify-items-start @[600px]:gap-3">
         <PrioridadTag p={a.prioridad} />
-        {llegada(a.medios_discover).nivel !== "ok" ? (
-          <LlegadaTag a={a} />
+        {llegadaAlerta(a, propio).nivel !== "ok" || llegadaAlerta(a, propio).nuestra ? (
+          <LlegadaTag a={a} propio={propio} />
         ) : (
           <span aria-hidden className="hidden @[600px]:block" />
         )}
