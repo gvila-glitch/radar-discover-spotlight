@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
 import { listAlertas } from "@/lib/alertasRepo";
 import { hora24 } from "@/lib/fechas";
-import { nombreVisible, llegada } from "@/lib/metricas";
+import { nombreVisible } from "@/lib/metricas";
 import { alertasPorDia, alertasPorHora, altasConVentana, altasTarde, horaDe, llegadaPendientes } from "@/lib/dashboard";
 import { esAdmin } from "@/lib/configRepo";
 import { listarDescartes } from "@/lib/descartes.functions";
@@ -14,6 +14,8 @@ import { descartesPorSemana, SEMANAS } from "@/lib/dashboardIA";
 import { leerTokensPorDia } from "@/lib/usoLlm.functions";
 import { Indicadores } from "@/components/radar/Indicadores";
 import { usePiezasPorAlerta } from "@/components/radar/usePiezas";
+import { useDominioPropio } from "@/components/radar/useDominioPropio";
+import { llegadaAlerta } from "@/lib/llegadaNuestra";
 import { leerEstadoFuentes } from "@/lib/estadoFuentes.functions";
 import { evaluarFuentes } from "@/lib/estadoFuentes";
 import { EstadoFuentes, FranjaEstado } from "@/components/radar/EstadoFuentes";
@@ -59,17 +61,18 @@ export function Dashboard() {
   const { piezas, disponible: hayPiezas } = usePiezasPorAlerta(data);
   const ahora = Date.now();
   const fuentes = useMemo(() => (fuentesQ.data ? evaluarFuentes(fuentesQ.data) : null), [fuentesQ.data]);
+  const propio = useDominioPropio();
   const d = useMemo(() => {
-    const ventana = altasConVentana(data);
+    const ventana = altasConVentana(data, Date.now(), propio);
     return {
       ventana,
-      tarde: altasTarde(data),
+      tarde: altasTarde(data, propio),
       pendientes: data.filter((a) => a.estado === "pendiente").length,
       horas: alertasPorHora(data),
       dias: alertasPorDia(data, DIAS),
-      llegada: llegadaPendientes(data),
+      llegada: llegadaPendientes(data, propio),
     };
-  }, [data]);
+  }, [data, propio]);
   const horaActual = horaDe(new Date().toISOString());
   return (
     <div className="min-h-screen">
@@ -111,7 +114,7 @@ export function Dashboard() {
                         <Link to="/" className="flex items-baseline gap-2 border-t px-3.5 py-1.5 hover:bg-muted">
                           <b className="min-w-0 truncate">{nombreVisible(a.entidad)}</b>
                           <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
-                            <span className="text-ok">{llegada(a.medios_discover).label}</span> · {hora24(a.creada_en)}
+                            <span className="text-ok">{llegadaAlerta(a, propio).label}</span> · {hora24(a.creada_en)}
                           </span>
                         </Link>
                       </li>

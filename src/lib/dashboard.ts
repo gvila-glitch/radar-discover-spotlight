@@ -1,6 +1,7 @@
 import type { Alerta } from "./types";
 import { claveDia } from "./fechas";
 import { seguimientoCerrado, sinDatosDiscover } from "./metricas";
+import { llegadaAlerta } from "./llegadaNuestra";
 
 const horaMadrid = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hourCycle: "h23" });
 export const horaDe = (iso: string) => Number(horaMadrid.format(new Date(iso)));
@@ -35,22 +36,23 @@ const pendiente = (a: Alerta) => a.estado === "pendiente";
 const conDiscover = (a: Alerta) => !sinDatosDiscover(a);
 
 /** Altas pendientes que aún están a tiempo: 2 o menos medios en Discover y dentro de las 24 h de seguimiento. */
-export const altasConVentana = (alertas: Alerta[], ahora = Date.now()) =>
+export const altasConVentana = (alertas: Alerta[], ahora = Date.now(), propio: string | null = null) =>
   alertas
-    .filter((a) => pendiente(a) && a.prioridad === "alta" && conDiscover(a) && a.medios_discover <= 2 && !seguimientoCerrado(a.creada_en, ahora))
+    .filter((a) => pendiente(a) && a.prioridad === "alta" && conDiscover(a) && !llegadaAlerta(a, propio).nuestra && a.medios_discover <= 2 && !seguimientoCerrado(a.creada_en, ahora))
     .sort((a, b) => Date.parse(b.creada_en) - Date.parse(a.creada_en));
 
 /** Altas pendientes con más de 5 medios en Discover: ya llegamos tarde. */
-export const altasTarde = (alertas: Alerta[]) =>
-  alertas.filter((a) => pendiente(a) && a.prioridad === "alta" && conDiscover(a) && a.medios_discover > 5);
+export const altasTarde = (alertas: Alerta[], propio: string | null = null) =>
+  alertas.filter((a) => pendiente(a) && a.prioridad === "alta" && conDiscover(a) && llegadaAlerta(a, propio).nivel === "bad");
 
 export type ResumenLlegada = { aTiempo: number; justo: number; tarde: number };
 /** Pendientes con datos de Discover repartidas por llegada: ≤2 a tiempo, 3–5 justo, >5 tarde. */
-export function llegadaPendientes(alertas: Alerta[]): ResumenLlegada {
+export function llegadaPendientes(alertas: Alerta[], propio: string | null = null): ResumenLlegada {
   const r = { aTiempo: 0, justo: 0, tarde: 0 };
   for (const a of alertas.filter((x) => pendiente(x) && conDiscover(x))) {
-    if (a.medios_discover <= 2) r.aTiempo++;
-    else if (a.medios_discover <= 5) r.justo++;
+    const n = llegadaAlerta(a, propio).nivel;
+    if (n === "ok") r.aTiempo++;
+    else if (n === "warn") r.justo++;
     else r.tarde++;
   }
   return r;

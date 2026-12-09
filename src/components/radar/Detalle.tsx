@@ -4,7 +4,8 @@ import type { PiezaPublicada } from "@/lib/piezas";
 import { cn } from "@/lib/utils";
 import type { Alerta, Estado } from "@/lib/types";
 import { fechaLarga, hace, hora24, esHoy } from "@/lib/fechas";
-import { HORAS_SEGUIMIENTO, llegada, nombreVisible, seguimientoCerrado, sinDatosDiscover } from "@/lib/metricas";
+import { llegadaAlerta } from "@/lib/llegadaNuestra";
+import { HORAS_SEGUIMIENTO, nombreVisible, seguimientoCerrado, sinDatosDiscover } from "@/lib/metricas";
 import { BloqueFicha, Etiqueta, Pliegue } from "./ui";
 import { puntuarAlerta, UMBRAL_ALTA } from "@/lib/prioridad";
 import { DesglosePuntos } from "./Puntos";
@@ -32,10 +33,12 @@ function motivoLegible(m: string): ReactNode {
   return m;
 }
 
-export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos, pieza = null }: {
+export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos, pieza = null, propio = null }: {
   a: Alerta; onValorar: (estado: Estado, pieza_url?: string | null) => void;
   /** Posible pieza nuestra ya publicada sobre este tema (del sitemap propio). Solo se sugiere; confirmarla es pulsar «Es esta». */
   pieza?: PiezaPublicada | null;
+  /** Nuestro dominio: si ya estamos entre los medios en Discover, la llegada cuenta nuestro puesto. */
+  propio?: string | null;
   /** Para «Añadir a lo que no cubrimos», solo administradores. */
   esAdmin?: boolean;
   /** Motivo del ruido; sin esta función no se pregunta. */
@@ -48,7 +51,7 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   useEffect(() => { setEditUrl(false); setUrl(a.pieza_url ?? ""); }, [a.id, a.pieza_url]);
 
   const c = leerContexto(a);
-  const l = llegada(a.medios_discover);
+  const l = llegadaAlerta(a, propio);
   const hayTrends = a.trends_activo && !!a.trends_crecimiento;
   // Solo se enseñan las fuentes con señal: las que no tienen no se nombran.
   const conSenal = !!a.x_posicion || hayTrends || !!a.wikipedia_ratio;
@@ -82,6 +85,8 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
           </Etiqueta>
           {sinDatosDiscover(a)
             ? <Etiqueta punto={GRIS}>Sin datos de Discover todavía {ayudaMedios}</Etiqueta>
+            : l.nuestra
+              ? <Etiqueta punto={LLEGADA_PUNTO[l.nivel]}>{l.antes === 0 ? "Hemos sido los primeros en Discover" : `Entramos los ${l.puesto}.º en Discover`}{l.despues > 0 ? ` · ${l.despues} ${l.despues === 1 ? "medio" : "medios"} después` : ""} {ayudaMedios}</Etiqueta>
             : cerrado
               ? <Etiqueta punto={LLEGADA_PUNTO[l.nivel]}>{medios} en Discover en sus primeras {HORAS_SEGUIMIENTO} h · {LLEGADA_PASADA[l.nivel]} {ayudaMedios}</Etiqueta>
               : <Etiqueta punto={LLEGADA_PUNTO[l.nivel]}>{a.medios_discover === 0 ? "Nadie en Discover aún" : `${medios} en Discover`} · {LLEGADA_TEXTO[l.nivel]} {ayudaMedios}</Etiqueta>}

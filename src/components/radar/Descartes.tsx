@@ -475,8 +475,10 @@ export function VistaTodas({
   onMotivo,
   onNoCubrimos,
   cabecera,
+  propio = null,
 }: {
   alertas: Alerta[];
+  propio?: string | null;
   descartes: Descarte[];
   esAdmin: boolean;
   onValorar: (a: Alerta, e: Estado, url?: string | null) => void;
@@ -525,7 +527,7 @@ export function VistaTodas({
                     className={fila(i.k === actual?.k)}
                   >
                     {i.tipo === "alerta" ? (
-                      <ContenidoAlerta a={i.a} />
+                      <ContenidoAlerta a={i.a} propio={propio} />
                     ) : (
                       <ContenidoDescarte d={i.d} gris />
                     )}
@@ -538,6 +540,7 @@ export function VistaTodas({
         <div className="min-w-0">
           {actual?.tipo === "alerta" ? (
             <Detalle
+              propio={propio}
               a={actual.a}
               onValorar={(e, u) => onValorar(actual.a, e, u)}
               esAdmin={esAdmin}
