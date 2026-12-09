@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ExternalLink, Newspaper, TrendingUp } from "lucide-react";
+import { ExternalLink, FileCheck, Newspaper, TrendingUp } from "lucide-react";
+import type { PiezaPublicada } from "@/lib/piezas";
 import { cn } from "@/lib/utils";
 import type { Alerta, Estado } from "@/lib/types";
 import { fechaLarga, hace, hora24, esHoy } from "@/lib/fechas";
@@ -31,8 +32,10 @@ function motivoLegible(m: string): ReactNode {
   return m;
 }
 
-export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos }: {
+export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos, pieza = null }: {
   a: Alerta; onValorar: (estado: Estado, pieza_url?: string | null) => void;
+  /** Posible pieza nuestra ya publicada sobre este tema (del sitemap propio). Solo se sugiere; confirmarla es pulsar «Es esta». */
+  pieza?: PiezaPublicada | null;
   /** Para «Añadir a lo que no cubrimos», solo administradores. */
   esAdmin?: boolean;
   /** Motivo del ruido; sin esta función no se pregunta. */
@@ -121,6 +124,22 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos 
         <Competencia key={a.id} a={a} />
         {cerrado && <p className="mt-2 text-xs text-muted-foreground">Medido en las {HORAS_SEGUIMIENTO} horas siguientes a la alerta, hasta el {fechaLarga(new Date(Date.parse(a.creada_en) + HORAS_SEGUIMIENTO * 3_600_000).toISOString())}. Si ha vuelto a Discover, lo verás en «Discover ahora».</p>}
       </BloqueFicha>}
+
+      {pieza && a.estado !== "publicada" && (
+        <BloqueFicha titulo="Posible pieza nuestra ya publicada" icono={FileCheck} derecha={hace(pieza.publicada_en)}>
+          <p className="text-sm">{pieza.titulo}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <a href={pieza.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline underline-offset-4">
+              Ver pieza<ExternalLink aria-hidden className="size-3.5" />
+            </a>
+            <button type="button" onClick={() => onValorar("publicada", pieza.url)}
+              className="ml-auto rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+              Es esta: «La publicamos»
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">El radar la sugiere por el titular; puede no ser la que buscas.</p>
+        </BloqueFicha>
+      )}
 
       <BloqueAutoridad key={a.id} entidad={a.entidad} />
 
