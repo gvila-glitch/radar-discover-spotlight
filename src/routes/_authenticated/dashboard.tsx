@@ -13,6 +13,7 @@ import { diaMadrid } from "@/lib/descartes";
 import { descartesPorSemana, SEMANAS } from "@/lib/dashboardIA";
 import { leerTokensPorDia } from "@/lib/usoLlm.functions";
 import { Indicadores } from "@/components/radar/Indicadores";
+import { usePiezasPorAlerta } from "@/components/radar/usePiezas";
 import { leerEstadoFuentes } from "@/lib/estadoFuentes.functions";
 import { evaluarFuentes } from "@/lib/estadoFuentes";
 import { EstadoFuentes, FranjaEstado } from "@/components/radar/EstadoFuentes";
@@ -55,6 +56,7 @@ export function Dashboard() {
     const desde = diaMadrid(new Date(Date.now() - 7 * 86_400_000));
     return (descartesQ.data ?? []).filter((x) => x.fuerte && x.veredicto == null && x.dia >= desde).length;
   }, [descartesQ.data]);
+  const { piezas, disponible: hayPiezas } = usePiezasPorAlerta(data);
   const ahora = Date.now();
   const fuentes = useMemo(() => (fuentesQ.data ? evaluarFuentes(fuentesQ.data) : null), [fuentesQ.data]);
   const d = useMemo(() => {
@@ -83,9 +85,10 @@ export function Dashboard() {
         ) : (
           <>
             <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Requiere atención</h3>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <TarjetaDato to="/" titulo="Altas por valorar con ventana abierta" valor={d.ventana.length} />
               <TarjetaDato to="/" titulo="Altas que se han quedado «tarde»" valor={d.tarde.length} aviso={d.tarde.length > 0} />
+              {hayPiezas && <TarjetaDato to="/" titulo="Posibles piezas nuestras ya publicadas" valor={data.filter((a) => a.estado === "pendiente" && piezas.has(a.id)).length} unidad="por confirmar" />}
               {descartesQ.data && <TarjetaDato to="/" titulo="Descartes de la IA con señal fuerte (7 días)" valor={fuertesSemana} />}
               <TarjetaDato to="/" titulo="Pendientes de valorar en total" valor={d.pendientes} />
             </div>

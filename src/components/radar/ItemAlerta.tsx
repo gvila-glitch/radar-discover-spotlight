@@ -1,4 +1,4 @@
-import { Radar } from "lucide-react";
+import { FileCheck, Radar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { horaOFecha } from "@/lib/fechas";
 import { llegada, nombreVisible } from "@/lib/metricas";
@@ -11,7 +11,7 @@ import { AutoridadLista } from "./Autoridad";
  * Como en el correo sin leer: las pendientes, con el nombre en negrita; las ya valoradas, en letra normal y gris.
  * La llegada («4.º · justo», «7.º · tarde») solo sale cuando avisa de algo: «a tiempo» es lo normal y no se repite.
  */
-export function ContenidoAlerta({ a }: { a: Alerta }) {
+export function ContenidoAlerta({ a, pieza = false }: { a: Alerta; pieza?: boolean }) {
   const medios = `En Discover: ${a.medios_discover} ${a.medios_discover === 1 ? "medio" : "medios"}`;
   const pendiente = a.estado === "pendiente";
   return (
@@ -27,6 +27,11 @@ export function ContenidoAlerta({ a }: { a: Alerta }) {
           )}
         >
           <span className="truncate">{nombreVisible(a.entidad)}</span>
+          {pieza && (
+            <FileCheck aria-label="Posible pieza nuestra ya publicada" className="size-3.5 shrink-0 text-ok">
+              <title>Posible pieza nuestra ya publicada</title>
+            </FileCheck>
+          )}
           {a.medios_discover > 0 && (
             <Radar aria-label={medios} className="size-3.5 shrink-0 text-primary">
               <title>{medios}</title>

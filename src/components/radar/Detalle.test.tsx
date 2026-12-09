@@ -365,3 +365,24 @@ describe("cronología de «Por qué ahora»", () => {
     expect(within(c).getByText("alerta")).toBeInTheDocument();
   });
 });
+
+describe("posible pieza nuestra ya publicada", () => {
+  const pieza = { titulo: "Titular nuestro sobre el tema", url: "https://ej.es/pieza_1.html", publicada_en: hace(40) };
+  it("sin pieza no sale el bloque", () => {
+    render(<Detalle a={alerta({})} onValorar={vi.fn()} />);
+    expect(screen.queryByRole("region", { name: "Posible pieza nuestra ya publicada" })).not.toBeInTheDocument();
+  });
+  it("con pieza enseña titular y enlace, y «Es esta» la confirma como publicada con su enlace", () => {
+    const onValorar = vi.fn();
+    render(<Detalle a={alerta({})} pieza={pieza} onValorar={onValorar} />);
+    const b = screen.getByRole("region", { name: "Posible pieza nuestra ya publicada" });
+    expect(within(b).getByText(pieza.titulo)).toBeInTheDocument();
+    expect(within(b).getByRole("link", { name: /Ver pieza/ })).toHaveAttribute("href", pieza.url);
+    fireEvent.click(within(b).getByRole("button", { name: /Es esta/ }));
+    expect(onValorar).toHaveBeenCalledWith("publicada", pieza.url);
+  });
+  it("si la alerta ya está publicada, no se vuelve a sugerir", () => {
+    render(<Detalle a={alerta({ estado: "publicada", pieza_url: "https://ej.es/x" })} pieza={pieza} onValorar={vi.fn()} />);
+    expect(screen.queryByRole("region", { name: "Posible pieza nuestra ya publicada" })).not.toBeInTheDocument();
+  });
+});
