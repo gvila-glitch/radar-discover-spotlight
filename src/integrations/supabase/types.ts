@@ -34,7 +34,7 @@ export type Database = {
           pieza_url: string | null
           prioridad: string
           seccion_sugerida: string
-          titulares_seo: Json
+          titulares_seo: NonNullable<Json>
           trends_activo: boolean
           trends_crecimiento: string | null
           wikipedia_ratio: number | null
@@ -42,6 +42,7 @@ export type Database = {
           x_desde: string | null
           x_posicion: number | null
         }
+        ComputedFields: never
         Insert: {
           angulo?: string
           contexto?: string
@@ -61,7 +62,7 @@ export type Database = {
           pieza_url?: string | null
           prioridad: string
           seccion_sugerida?: string
-          titulares_seo?: Json
+          titulares_seo?: NonNullable<Json>
           trends_activo?: boolean
           trends_crecimiento?: string | null
           wikipedia_ratio?: number | null
@@ -88,7 +89,7 @@ export type Database = {
           pieza_url?: string | null
           prioridad?: string
           seccion_sugerida?: string
-          titulares_seo?: Json
+          titulares_seo?: NonNullable<Json>
           trends_activo?: boolean
           trends_crecimiento?: string | null
           wikipedia_ratio?: number | null
@@ -107,6 +108,7 @@ export type Database = {
           id: number
           url: string
         }
+        ComputedFields: never
         Insert: {
           cargado_en?: string
           clics: number
@@ -131,6 +133,7 @@ export type Database = {
           clave: string
           valor: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string | null
           clave: string
@@ -173,6 +176,7 @@ export type Database = {
           x_desde: string | null
           x_posicion: number | null
         }
+        ComputedFields: never
         Insert: {
           actualizada_en?: string
           agencia?: boolean
@@ -237,6 +241,7 @@ export type Database = {
         Row: {
           email: string
         }
+        ComputedFields: never
         Insert: {
           email: string
         }
@@ -250,6 +255,7 @@ export type Database = {
           email: string
           rol: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           rol: string
@@ -268,6 +274,7 @@ export type Database = {
           tipo: string | null
           valor: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
           id?: never
@@ -293,6 +300,7 @@ export type Database = {
           usuario: string | null
           valoracion: string | null
         }
+        ComputedFields: never
         Insert: {
           alerta_id?: number | null
           canal?: string | null
@@ -326,6 +334,7 @@ export type Database = {
           nombre: string | null
           top5: boolean | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
           dominio: string
@@ -337,6 +346,31 @@ export type Database = {
           dominio?: string
           nombre?: string | null
           top5?: boolean | null
+        }
+        Relationships: []
+      }
+      piezas_publicadas: {
+        Row: {
+          capturada_en: string
+          id: number
+          publicada_en: string
+          titulo: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          capturada_en?: string
+          id?: never
+          publicada_en: string
+          titulo: string
+          url: string
+        }
+        Update: {
+          capturada_en?: string
+          id?: never
+          publicada_en?: string
+          titulo?: string
+          url?: string
         }
         Relationships: []
       }
@@ -352,6 +386,7 @@ export type Database = {
           ok: boolean | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           desde: string
           enviado_en?: string
@@ -386,6 +421,7 @@ export type Database = {
           titular: string | null
           url: string
         }
+        ComputedFields: never
         Insert: {
           alerta?: string | null
           entradilla?: string | null
@@ -420,6 +456,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -457,6 +494,7 @@ export type Database = {
           termino: string | null
           volumen: string | null
         }
+        ComputedFields: never
         Insert: {
           capturado_en?: string | null
           empezo_en?: string | null
@@ -484,6 +522,7 @@ export type Database = {
           tokens_entrada: number | null
           tokens_salida: number | null
         }
+        ComputedFields: never
         Insert: {
           creado_en?: string | null
           id?: never
@@ -512,6 +551,7 @@ export type Database = {
           ratio: number
           visitas: number
         }
+        ComputedFields: never
         Insert: {
           articulo: string
           capturado_en?: string
@@ -541,6 +581,7 @@ export type Database = {
           posicion: number | null
           publicaciones: number | null
         }
+        ComputedFields: never
         Insert: {
           capturado_en?: string | null
           categoria?: string | null
@@ -620,8 +661,8 @@ export type Database = {
         Args: { a: string; b: string }
         Returns: boolean
       }
-      es_admin: { Args: never; Returns: boolean }
-      es_equipo: { Args: never; Returns: boolean }
+      es_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      es_equipo: { Args: Record<PropertyKey, never>; Returns: boolean }
       fusionar_alerta_reciente: {
         Args: { fila: Json; instante: string }
         Returns: Json
@@ -638,10 +679,20 @@ export type Database = {
         Args: { propietario: string; trabajo: string }
         Returns: boolean
       }
-      limpiar_snoop: { Args: never; Returns: undefined }
-      limpiar_trends: { Args: never; Returns: undefined }
-      limpiar_wikipedia_picos: { Args: never; Returns: undefined }
-      limpiar_x_tendencias: { Args: never; Returns: undefined }
+      limpiar_piezas_publicadas: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      limpiar_snoop: { Args: Record<PropertyKey, never>; Returns: undefined }
+      limpiar_trends: { Args: Record<PropertyKey, never>; Returns: undefined }
+      limpiar_wikipedia_picos: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      limpiar_x_tendencias: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       marcar_descarte: {
         Args: { p_id: number; p_marcar: boolean; p_nota: string }
         Returns: {
