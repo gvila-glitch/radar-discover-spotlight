@@ -262,7 +262,7 @@ export function Index() {
 
       <AutoridadProvider value={qa.data ?? null}>
       <main className="px-4 py-6 lg:px-6">
-        <h2 className="tracking-tight text-3xl font-semibold">Alertas</h2>
+        <h2 className="border-b-2 border-editorial-rule pb-3 text-3xl font-bold">Alertas</h2>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           {fraseTarea && <span>{fraseTarea}</span>}
           <EnlaceComoSeUsa abiertos={pasos.abiertos} onPulsar={pasos.alternar} />
@@ -287,8 +287,9 @@ export function Index() {
                     return (
                       <li key={a.id} data-id={a.id} role="option" aria-selected={on} tabIndex={on ? 0 : -1}
                         onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
-                        className={cn("group relative flex cursor-pointer gap-3 @[600px]:items-center px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                          on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
+                        className={cn("group relative flex cursor-pointer border-l-3 gap-3 @[600px]:items-center px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                          a.prioridad === "alta" ? "border-l-bad" : "border-l-warn",
+                          on ? "bg-accent ring-1 ring-inset ring-primary/40" : "hover:bg-muted")}>
                         <ContenidoAlerta a={a} pieza={piezas.has(a.id)} propio={propio} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
                         {a.estado === "pendiente" && (

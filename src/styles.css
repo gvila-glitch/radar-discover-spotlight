@@ -70,6 +70,11 @@
   --color-bad-soft: var(--bad-soft);
   --color-fondo: var(--fondo);
   --color-caja: var(--caja);
+  --color-editorial: var(--editorial);
+  --color-editorial-foreground: var(--editorial-foreground);
+  --color-editorial-muted: var(--editorial-muted);
+  --color-editorial-accent: var(--editorial-accent);
+  --color-editorial-rule: var(--editorial-rule);
   /* IBM Plex Sans: distingue la I, la l y el 1. Las cifras van con la misma letra (clase tabular-nums para alinearlas). */
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
@@ -103,7 +108,7 @@
   --accent-foreground: oklch(0.39 0.11 250);
   --destructive: oklch(0.55 0.2 27);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.9 0 0);
+  --border: oklch(0.84 0 0);
   --input: oklch(0.87 0 0);
   --ring: oklch(0.39 0.11 250);
   --ok: oklch(0.52 0.13 150);
@@ -114,8 +119,13 @@
   --bad-soft: oklch(0.95 0.03 27);
   /* Fondo de la página y borde exterior de las cajas: más contraste por fuera para que cada bloque se vea separado.
      Las líneas de dentro (entre alertas, entre bloques de la ficha) siguen con --border, más suave. */
-  --fondo: oklch(0.93 0 0);
-  --caja: oklch(0.83 0 0);
+  --fondo: oklch(0.96 0 0);
+  --caja: oklch(0.72 0 0);
+  --editorial: oklch(0.24 0.025 250);
+  --editorial-foreground: oklch(0.98 0 0);
+  --editorial-muted: oklch(0.8 0.01 250);
+  --editorial-accent: oklch(0.35 0.035 250);
+  --editorial-rule: oklch(0.3 0.01 250);
 }
 
 .dark {
@@ -146,7 +156,12 @@
   --bad: oklch(0.72 0.16 25);
   --bad-soft: oklch(0.32 0.06 25);
   --fondo: oklch(0.14 0 0);
-  --caja: oklch(1 0 0 / 20%);
+  --caja: oklch(1 0 0 / 30%);
+  --editorial: oklch(0.13 0.015 250);
+  --editorial-foreground: oklch(0.96 0 0);
+  --editorial-muted: oklch(0.76 0.01 250);
+  --editorial-accent: oklch(0.28 0.025 250);
+  --editorial-rule: oklch(0.73 0.015 250);
 }
 
 @layer base {
@@ -166,3 +181,10 @@
     color: var(--color-popover-foreground);
   }
 }
+
+/* A strong masthead, while page actions keep their existing visual weight. */
+.editorial-masthead .text-muted-foreground { color: var(--editorial-muted); }
+.editorial-masthead button { color: var(--foreground); background-color: var(--card); }
+.editorial-masthead button:hover { background-color: var(--muted); }
+.editorial-masthead button[aria-controls="menu-principal"] { color: var(--editorial-foreground); background-color: transparent; }
+.editorial-masthead button[aria-controls="menu-principal"]:hover { background-color: var(--editorial-accent); }

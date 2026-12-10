@@ -24,7 +24,7 @@ export function ContenidoAlerta({ a, pieza = false, propio = null }: { a: Alerta
         <div
           className={cn(
             "flex items-center gap-1.5",
-            pendiente ? "font-semibold" : "font-normal text-foreground/70",
+            pendiente ? "font-bold" : "font-normal text-foreground/70",
           )}
         >
           <span className="truncate">{nombreVisible(a.entidad)}</span>

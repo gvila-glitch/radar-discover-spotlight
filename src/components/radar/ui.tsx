@@ -19,7 +19,7 @@ export function LlegadaTag({ a, propio = null }: { a: Pick<Alerta, "entidad" | "
 export function PrioridadTag({ p }: { p: Prioridad }) {
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs", p === "alta" ? "font-semibold text-foreground" : "text-muted-foreground")}>
-      <span aria-hidden className={cn("inline-block size-1.5 rounded-full", p === "alta" ? "bg-primary" : "bg-muted-foreground/40")} />
+      <span aria-hidden className={cn("inline-block size-1.5 rounded-full", p === "alta" ? "bg-bad" : "bg-warn")} />
       {p === "alta" ? "Alta" : "Media"}
     </span>
   );
@@ -63,7 +63,7 @@ export function Selector<T extends string>({ label, value, options, onChange, id
 /** Etiqueta sobria de la cabecera de la ficha: un punto de color y el texto («Prioridad alta · 12 puntos»). */
 export function Etiqueta({ punto, children }: { punto: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium">
+    <span className="inline-flex items-center gap-1.5 border-b px-0 py-1 text-xs font-medium">
       <span aria-hidden className={cn("inline-block size-2 shrink-0 rounded-full", punto)} />
       {children}
     </span>
@@ -76,9 +76,9 @@ export function Etiqueta({ punto, children }: { punto: string; children: ReactNo
  */
 export function BloqueFicha({ titulo, icono: Icono, derecha, ayuda, children }: { titulo: string; icono?: LucideIcon; derecha?: ReactNode; ayuda?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className="border-t border-border/70 px-6 py-5.5">
+    <section aria-label={titulo} className="border-t border-border px-6 py-5.5">
       <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <h3 className="text-[15px] font-semibold leading-snug">
+        <h3 className="text-xs font-bold uppercase leading-snug">
           {Icono && <Icono aria-hidden strokeWidth={2.25} className="mr-2 inline-block size-[18px] align-[-3px] text-primary" />}
           {titulo}
         </h3>

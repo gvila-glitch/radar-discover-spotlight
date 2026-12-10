@@ -78,7 +78,7 @@ export function Dashboard() {
     <div className="min-h-screen">
       <CabeceraApp />
       <main className="w-full px-4 py-5 lg:px-6">
-        <h2 className="text-3xl font-semibold tracking-tight">Dashboard</h2>
+        <h2 className="border-b-2 border-editorial-rule pb-3 text-3xl font-bold">Dashboard</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">Lo que necesita atención y cómo está el radar.</p>
         {fuentes && <FranjaEstado fuentes={fuentes} />}
         {isError ? (
@@ -87,7 +87,7 @@ export function Dashboard() {
           <p className="mt-5 text-sm text-muted-foreground">Cargando…</p>
         ) : (
           <>
-            <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Requiere atención</h3>
+            <h3 className="mb-3 mt-5 border-b border-caja pb-2 text-xs font-bold uppercase text-foreground">Requiere atención</h3>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <TarjetaDato to="/" titulo="Altas por valorar con ventana abierta" valor={d.ventana.length} />
               <TarjetaDato to="/" titulo="Altas que se han quedado «tarde»" valor={d.tarde.length} aviso={d.tarde.length > 0} />
@@ -125,7 +125,7 @@ export function Dashboard() {
                 )}
               </CajaGrafico>
             </div>
-            <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">¿Está el radar sano?</h3>
+            <h3 className="mb-3 mt-5 border-b border-caja pb-2 text-xs font-bold uppercase text-foreground">¿Está el radar sano?</h3>
             {fuentes ? (
               <div className="grid gap-3 lg:grid-cols-2">
                 <EstadoFuentes fuentes={fuentes} ahora={ahora} />

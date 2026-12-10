@@ -72,10 +72,10 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   );
 
   return (
-    <article className="break-words border border-caja bg-card" aria-label={`Detalle: ${a.entidad}`}>
+    <article className="break-words border border-caja border-t-4 border-t-editorial-rule bg-card" aria-label={`Detalle: ${a.entidad}`}>
       <div className="px-6 pt-5 pb-4">
         <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
-        <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{nombreVisible(a.entidad)}</h2>
+        <h2 className="mt-1.5 text-3xl font-bold leading-tight">{nombreVisible(a.entidad)}</h2>
         {c.queEs && <p className="mt-1 text-muted-foreground">{c.queEs}</p>}
         {c.frase && <p className="mt-1 text-sm text-muted-foreground">«{c.frase}»</p>}
         <div className="mt-4 flex flex-wrap items-center gap-2">
