@@ -74,7 +74,7 @@ describe("Detalle (ficha de la alerta)", () => {
     const { container } = render(<Detalle a={YOLANDA} onValorar={nada} />);
     expect(screen.getByRole("heading", { level: 2, name: "Yolanda Díaz" })).toBeInTheDocument();
     expect(screen.getByText("2 medios en Discover · vas a tiempo")).toBeInTheDocument();
-    expect(screen.getByText("Encaja mucho")).toBeInTheDocument();
+    expect(screen.getByText("Afinidad editorial: Alta")).toBeInTheDocument();
     expect(screen.getByText(/vicepresidenta del Gobierno/)).toBeInTheDocument();
     expect(screen.getByText("Política")).toBeInTheDocument();
     expect(screen.queryByText(/Encaja \(IA/)).not.toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("Detalle (ficha de la alerta)", () => {
   it("competencia: dos titulares a la vista y el resto plegado, diciendo qué hay dentro", () => {
     render(<Detalle a={SUPER} onValorar={nada} />);
     expect(screen.getByText("4 medios en Discover · justo")).toBeInTheDocument();
-    expect(screen.getByText("Puede encajar según el enfoque")).toBeInTheDocument();
+    expect(screen.getByText("Afinidad editorial: Media")).toBeInTheDocument();
     const bloque = screen.getByRole("region", { name: "Competencia en Discover" });
     expect(within(bloque).getAllByRole("listitem")).toHaveLength(2);
     const pliegue = within(bloque).getByRole("button", { name: /Ver 2 medios más/ });

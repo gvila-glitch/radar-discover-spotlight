@@ -17,13 +17,13 @@ export function ContenidoAlerta({ a, pieza = false, propio = null }: { a: Alerta
   const pendiente = a.estado === "pendiente";
   return (
     <>
-      <span className="w-12 shrink-0 pt-0.5 tabular-nums @[600px]:pt-0 text-xs text-muted-foreground">
+      <span className="w-12 shrink-0 whitespace-nowrap pt-0.5 font-mono tabular-nums @[600px]:pt-0 text-xs text-muted-foreground">
         {horaOFecha(a.creada_en)}
       </span>
       <div className="min-w-0 flex-1">
         <div
           className={cn(
-            "flex items-center gap-1.5 tracking-tight",
+            "flex items-center gap-1.5",
             pendiente ? "font-semibold" : "font-normal text-foreground/70",
           )}
         >

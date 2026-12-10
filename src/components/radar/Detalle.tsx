@@ -24,10 +24,10 @@ const LLEGADA_PASADA = { ok: "a tiempo", warn: "justo", bad: "tarde" } as const;
 const LLEGADA_PUNTO = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 const GRIS = "bg-muted-foreground/40";
 
-/** «Encaja (IA, alto): …» → «Encaja mucho (según la IA): …». Lo que no reconoce, tal cual. */
+/** Presenta la afinidad con vocabulario editorial; conserva el motivo original y los valores almacenados. */
 function motivoLegible(m: string): ReactNode {
   const ia = /^Encaja \(IA, (alto|medio)\):\s*([\s\S]*)$/.exec(m);
-  if (ia) return <><b>{ia[1] === "alto" ? "Encaja mucho" : "Puede encajar según el enfoque"}</b> <span className="text-muted-foreground">(según la IA)</span>: {ia[2]}</>;
+  if (ia) return <><b>Afinidad editorial: {ia[1] === "alto" ? "Alta" : "Media"}</b>{ia[1] === "medio" && <span className="text-muted-foreground"> (según enfoque)</span>} · {ia[2]}</>;
   const reglas = /^Encaja por reglas:\s*([\s\S]*)$/.exec(m);
   if (reglas) return <><b>Encaja</b> <span className="text-muted-foreground">(por las reglas de Configuración)</span>: {reglas[1]}</>;
   return m;

@@ -287,7 +287,7 @@ export function Index() {
                     return (
                       <li key={a.id} data-id={a.id} role="option" aria-selected={on} tabIndex={on ? 0 : -1}
                         onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
-                        className={cn("group relative flex cursor-pointer gap-3 @[600px]:items-center px-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        className={cn("group relative flex cursor-pointer gap-3 @[600px]:items-center px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                           on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
                         <ContenidoAlerta a={a} pieza={piezas.has(a.id)} propio={propio} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
