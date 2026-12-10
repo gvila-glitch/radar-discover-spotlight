@@ -1,7 +1,7 @@
 # Usuarios: administradores y usuarios normales
 
 ## Qué verá cada persona
-- **Administradora** (por ahora solo gvila@eldiario.es, que ya lo es): ve Alertas y Configuración en el menú izquierdo. Dentro de Configuración aparece un nuevo apartado **Usuarios**.
+- **Administradora** (por ahora solo la administradora, que ya lo es): ve Alertas y Configuración en el menú izquierdo. Dentro de Configuración aparece un nuevo apartado **Usuarios**.
 - **Usuario normal**: solo ve el panel de Alertas. Si escribe la dirección de Configuración a mano, no verá ni podrá cambiar nada (lo impide la base de datos, no solo la pantalla).
 
 ## Apartado "Usuarios" (solo administración)
