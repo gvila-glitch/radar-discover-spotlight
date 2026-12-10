@@ -1,4 +1,3 @@
-- [x] Apply the stronger editorial visual style without changing layout, information or workflows; keep valuation buttons discreet. Verified signed-in dashboard, real alert detail, mobile menu/detail and dark mode; 35 focused tests passed.
 # Cloud connection
 - [x] Apply the agreed visual polish only: slightly tighter alert rows, tabular times, restrained detail labels, softer internal separators and editorial affinity wording; preserve layout, controls and data.
 - [x] Tested source fusion against SQL identical to deployed functions (all five definition hashes matched): 23 assertions/tests passed and 3 known-failure regressions reproduced; no live writes, provider calls or schedule changes. Fusion keeps one ID, daily total 8, and three-creation limit; distinct given names stay separate, but name containment, removed parentheses and uppercase normalization are unsafe. No production fix requested or applied.

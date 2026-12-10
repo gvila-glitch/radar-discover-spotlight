@@ -5,8 +5,8 @@ import type { PuntoDia, PuntoHora, ResumenLlegada } from "@/lib/dashboard";
 /** Caja con título para un gráfico. */
 export function CajaGrafico({ titulo, detalle, children, className }: { titulo: string; detalle?: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("min-w-0 border border-caja border-t-2 border-t-editorial-rule bg-card", className)}>
-      <h3 className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3.5 pt-2.5 text-sm font-bold">
+    <section className={cn("min-w-0 border border-caja bg-card", className)}>
+      <h3 className="flex items-baseline gap-2 px-3.5 pt-2.5 text-sm font-semibold">
         {titulo}
         {detalle && <span className="text-xs font-normal text-muted-foreground">{detalle}</span>}
       </h3>
@@ -137,9 +137,9 @@ export function BarraLlegada({ datos }: { datos: ResumenLlegada }) {
 /** Tarjeta de dato que lleva a la pantalla correspondiente. */
 export function TarjetaDato({ titulo, valor, unidad, aviso, to }: { titulo: string; valor: number | string; unidad?: string; aviso?: boolean; to: "/" }) {
   return (
-    <Link to={to} className="block border border-caja border-t-2 border-t-primary bg-card px-3.5 py-2.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+    <Link to={to} className="block border border-caja bg-card px-3.5 py-2.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
       <span className="block text-xs leading-snug text-muted-foreground">{titulo}</span>
-      <span className={cn("mt-0.5 block text-3xl font-bold leading-tight tabular-nums", aviso && "text-warn")}>
+      <span className={cn("mt-0.5 block text-3xl font-semibold leading-tight tracking-tight tabular-nums", aviso && "text-warn")}>
         {valor}
         {unidad && <small className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">{unidad}</small>}
       </span>
