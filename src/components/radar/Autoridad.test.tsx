@@ -29,44 +29,40 @@ const conDatos = (a: Autoridad | null, ui: React.ReactNode) =>
 describe("BloqueAutoridad", () => {
   afterEach(cleanup);
 
-  it("autoridad alta: la mejor pieza con su enlace y, plegadas, las demás", () => {
-    const { container } = conDatos(
-      datos(["Yolanda Díaz"]),
-      <BloqueAutoridad entidad="Yolanda Díaz" />,
-    );
+  it("autoridad alta: plegado por defecto con el resumen; al abrir, todas las piezas con su enlace", () => {
+    conDatos(datos(["Yolanda Díaz"]), <BloqueAutoridad entidad="Yolanda Díaz" />);
     expect(
       screen.getByRole("region", { name: "Nuestro historial en Discover" }),
     ).toBeInTheDocument();
-    expect(container.querySelector("h3 svg")).not.toBeNull();
+    // Plegado: sin enlaces; la fila dice cuántas piezas, los clics y cuándo fue la última.
+    const fila = screen.getByRole("button", { name: /Nuestro historial en Discover/ });
+    expect(fila).toHaveAttribute("aria-expanded", "false");
+    expect(fila.textContent).toContain("4 piezas · 14.500 clics · la última, en noviembre");
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    fireEvent.click(fila);
+    expect(fila).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByText("Tráfico del 1 de septiembre al 15 de noviembre · Search Console"),
     ).toBeInTheDocument();
     const enlaces = screen.getAllByRole("link");
-    expect(enlaces).toHaveLength(1);
+    expect(enlaces).toHaveLength(4);
     expect(enlaces[0]).toHaveAttribute(
       "href",
       "https://www.ejemplo.es/politica/candidatura-yolanda-diaz-oit_1_5000.html",
     );
     expect(enlaces[0]).toHaveAttribute("target", "_blank");
-    // Plegado, dice qué hay dentro: cuántas piezas, los clics y cuándo fue la última.
-    const pliegue = screen.getByRole("button", { name: /Ver las 4 piezas/ });
-    expect(pliegue).toHaveAttribute("aria-expanded", "false");
-    expect(pliegue.textContent).toContain("14.500 clics en total · la última, en noviembre");
-    fireEvent.click(pliegue);
-    expect(screen.getAllByRole("link")).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "Ver solo la mejor" }));
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    fireEvent.click(fila);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
     // Los umbrales están en «Cómo leer este panel», no en la ficha.
     expect(screen.queryByText(/Alta: 3 piezas o más/)).not.toBeInTheDocument();
   });
 
-  it("autoridad media con una sola pieza, sin pliegue", () => {
+  it("autoridad media con una sola pieza: «1 pieza» y, al abrir, su enlace", () => {
     conDatos(datos(["Marcial Dorado"]), <BloqueAutoridad entidad="Marcial Dorado" />);
+    const fila = screen.getByRole("button", { name: /Nuestro historial en Discover/ });
+    expect(fila.textContent).toContain("1 pieza · 1500 clics");
+    fireEvent.click(fila);
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    // El único botón es la ⓘ del título: no hay pliegue.
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
-      "Qué es: Nuestro historial en Discover",
-    ]);
   });
 
   it("tema nuevo (sin historial): el bloque no sale", () => {
@@ -79,6 +75,7 @@ describe("BloqueAutoridad", () => {
 
   it("avisa si el nombre es una sola palabra", () => {
     conDatos(datos(["Almeida"]), <BloqueAutoridad entidad="Almeida" />);
+    fireEvent.click(screen.getByRole("button", { name: /Nuestro historial en Discover/ }));
     expect(
       screen.getByText(
         "«Almeida» es una sola palabra: comprueba que las piezas hablan de la misma persona.",

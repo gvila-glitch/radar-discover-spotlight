@@ -101,9 +101,25 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         )}
       </div>
 
+      {pieza && a.estado !== "publicada" && (
+        <BloqueFicha titulo="Posible pieza nuestra ya publicada" icono={FileCheck} derecha={hace(pieza.publicada_en)}>
+          <p className="text-sm">{pieza.titulo}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <a href={pieza.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline underline-offset-4">
+              Ver pieza<ExternalLink aria-hidden className="size-3.5" />
+            </a>
+            <button type="button" onClick={() => onValorar("publicada", pieza.url)}
+              className="ml-auto rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+              Es esta: «La publicamos»
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">El radar la sugiere por el titular; puede no ser la que buscas.</p>
+        </BloqueFicha>
+      )}
+
       {(c.seHabla || c.resto || conSenal) && <BloqueFicha titulo="Por qué ahora" icono={TrendingUp} ayuda={AYUDA_POR_QUE_AHORA}>
-        {c.seHabla && <p className="mb-1 text-sm">Se habla de: <span className="font-medium">«{c.seHabla.titular}»</span>{c.seHabla.medio && <span className="text-muted-foreground"> ({c.seHabla.medio})</span>}</p>}
-        {c.resto && <p className="mb-1 text-sm text-muted-foreground">{c.resto}</p>}
+        {c.seHabla && <p className="mb-1 text-sm">Se habla de: <span>«{c.seHabla.titular}»</span>{c.seHabla.medio && <span className="text-muted-foreground"> ({c.seHabla.medio})</span>}</p>}
+        {c.resto && !conSenal && <p className="mb-1 text-sm text-muted-foreground">{c.resto}</p>}
         {conSenal && (
           <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3">
             {a.x_posicion ? (
@@ -129,22 +145,6 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         <Competencia key={a.id} a={a} />
         {cerrado && <p className="mt-2 text-xs text-muted-foreground">Medido en las {HORAS_SEGUIMIENTO} horas siguientes a la alerta, hasta el {fechaLarga(new Date(Date.parse(a.creada_en) + HORAS_SEGUIMIENTO * 3_600_000).toISOString())}. Si ha vuelto a Discover, lo verás en «Discover ahora».</p>}
       </BloqueFicha>}
-
-      {pieza && a.estado !== "publicada" && (
-        <BloqueFicha titulo="Posible pieza nuestra ya publicada" icono={FileCheck} derecha={hace(pieza.publicada_en)}>
-          <p className="text-sm">{pieza.titulo}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <a href={pieza.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline underline-offset-4">
-              Ver pieza<ExternalLink aria-hidden className="size-3.5" />
-            </a>
-            <button type="button" onClick={() => onValorar("publicada", pieza.url)}
-              className="ml-auto rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-              Es esta: «La publicamos»
-            </button>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">El radar la sugiere por el titular; puede no ser la que buscas.</p>
-        </BloqueFicha>
-      )}
 
       <BloqueAutoridad key={a.id} entidad={a.entidad} />
 

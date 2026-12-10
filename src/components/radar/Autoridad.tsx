@@ -1,9 +1,9 @@
 import { createContext, useContext, useState } from "react";
-import { ExternalLink, Trophy } from "lucide-react";
+import { ChevronDown, ExternalLink, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BloqueFicha, Etiqueta, Pliegue } from "./ui";
+import { Etiqueta } from "./ui";
 import { InfoAyuda } from "./InfoAyuda";
-import { AYUDA_HISTORIAL, AyudaAutoridad } from "./textosAyuda";
+import { AyudaAutoridad } from "./textosAyuda";
 import {
   mesCorto,
   nombreMes,
@@ -94,63 +94,59 @@ export function BloqueAutoridad({ entidad }: { entidad: string }) {
   if (!a || a.r.nivel === "nuevo") return null;
   const { r, periodo } = a;
   const nombre = entidad.replace(/^\[(SIN DISCOVER|PRUEBA)\]\s*/i, "");
-  const visibles = todas ? r.piezas : r.piezas.slice(0, 1);
   const resumen = [
-    `${n(r.clics)} clics en total`,
+    `${n(r.total)} ${r.total === 1 ? "pieza" : "piezas"}`,
+    `${n(r.clics)} clics`,
     r.ultimoMes && `la última, en ${nombreMes(r.ultimoMes)}`,
   ]
     .filter(Boolean)
     .join(" · ");
   return (
-    <BloqueFicha
-      titulo="Nuestro historial en Discover"
-      icono={Trophy}
-      derecha={`Tráfico ${textoPeriodo(periodo)} · Search Console`}
-      ayuda={AYUDA_HISTORIAL}
-    >
-      {/* Tabla (subgrid): la columna de secciones mide lo que la más larga, así el título queda cerca. */}
-      <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3">
-        {visibles.map((p) => (
-          <li
-            key={p.url}
-            className="col-span-full grid grid-cols-subgrid items-baseline py-1.5 text-sm"
-          >
-            <span className="max-w-32 truncate text-xs text-muted-foreground">{p.seccion}</span>
-            <a
-              href={p.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={p.titulo}
-              className="inline-flex min-w-0 items-baseline gap-1.5 text-primary underline-offset-4 hover:underline"
-            >
-              <span className="truncate">{p.titulo}</span>
-              <ExternalLink aria-hidden className="size-3.5 shrink-0 self-center" />
-            </a>
-            <span className="text-right tabular-nums text-xs text-muted-foreground">
-              {n(p.clics)}
-              {p.mes && ` · ${mesCorto(p.mes)}`}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {r.piezas.length > 1 && (
-        <Pliegue
-          abierto={todas}
-          onCambio={() => setTodas((t) => !t)}
-          abrir={
-            r.total > r.piezas.length
-              ? `Ver las ${r.piezas.length} mejores (de ${n(r.total)})`
-              : `Ver las ${r.total} piezas`
-          }
-          cerrar="Ver solo la mejor"
-          resumen={resumen}
-        />
+    <section aria-label="Nuestro historial en Discover" className="border-t border-border/70 px-6 py-4">
+      {/* Plegado por defecto: el nivel ya va en la etiqueta de la cabecera; aquí solo el detalle, a un clic. */}
+      <button
+        type="button"
+        aria-expanded={todas}
+        onClick={() => setTodas((t) => !t)}
+        className="flex w-full items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <Trophy aria-hidden strokeWidth={2.25} className="size-[18px] shrink-0 text-primary" />
+        <span className="text-[15px] font-semibold leading-snug">Nuestro historial en Discover</span>
+        <span className="min-w-0 truncate text-xs text-muted-foreground">{resumen}</span>
+        <ChevronDown aria-hidden className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform", todas && "rotate-180")} />
+      </button>
+      {todas && (
+        <div className="mt-2.5">
+          <p className="mb-1 text-xs text-muted-foreground">Tráfico {textoPeriodo(periodo)} · Search Console</p>
+          {/* Tabla (subgrid): la columna de secciones mide lo que la más larga, así el título queda cerca. */}
+          <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3">
+            {r.piezas.map((p) => (
+              <li key={p.url} className="col-span-full grid grid-cols-subgrid items-baseline py-1.5 text-sm">
+                <span className="max-w-32 truncate text-xs text-muted-foreground">{p.seccion}</span>
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={p.titulo}
+                  className="inline-flex min-w-0 items-baseline gap-1.5 text-primary underline-offset-4 hover:underline"
+                >
+                  <span className="truncate">{p.titulo}</span>
+                  <ExternalLink aria-hidden className="size-3.5 shrink-0 self-center" />
+                </a>
+                <span className="text-right tabular-nums text-xs text-muted-foreground">
+                  {n(p.clics)}
+                  {p.mes && ` · ${mesCorto(p.mes)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {r.unaPalabra && (
+            <p className="mt-2 text-xs text-warn">
+              «{nombre}» es una sola palabra: comprueba que las piezas hablan de la misma persona.
+            </p>
+          )}
+        </div>
       )}
-      {r.unaPalabra && (
-        <p className="mt-2 text-xs text-warn">
-          «{nombre}» es una sola palabra: comprueba que las piezas hablan de la misma persona.
-        </p>
-      )}
-    </BloqueFicha>
+    </section>
   );
 }
