@@ -192,6 +192,19 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(screen.queryByLabelText("Qué ha pasado")).not.toBeInTheDocument();
   });
 
+  it("sin ningún contexto, busca quién es en Wikipedia al abrir la ficha", async () => {
+    const buscar = vi.fn(async () => ({ descripcion: "Músico español", frase: "Roberto Iniesta fue un cantante." }));
+    render(<Detalle a={alerta({ entidad: "Roberto Iniesta", contexto: "En tendencia en X España (puesto 4) · Fuente: X", x_posicion: 4 })} onValorar={nada} buscarQuienEs={buscar} />);
+    expect(await screen.findByText("Roberto Iniesta fue un cantante.")).toBeInTheDocument();
+    expect(buscar).toHaveBeenCalledWith("Roberto Iniesta");
+  });
+
+  it("si ya tiene contexto, no pregunta a Wikipedia", () => {
+    const buscar = vi.fn(async () => null);
+    render(<Detalle a={YOLANDA} onValorar={nada} buscarQuienEs={buscar} />);
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
   it("competencia: si estamos, nuestra fila dice «Nosotros», va destacada y siempre a la vista", () => {
     const a = alerta({
       medios_discover: 4,

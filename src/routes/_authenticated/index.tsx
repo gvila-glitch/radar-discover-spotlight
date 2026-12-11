@@ -1,7 +1,7 @@
 import { CabeceraApp } from "@/components/radar/Nav";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { Ban, ChevronDown, ChevronLeft, ChevronRight, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ import { ContenidoAlerta } from "@/components/radar/ItemAlerta";
 import { usePiezasPorAlerta } from "@/components/radar/usePiezas";
 import { useDominioPropio } from "@/components/radar/useDominioPropio";
 import { leerAutoridad } from "@/lib/autoridad.functions";
+import { buscarQuienEs } from "@/lib/quienEs.functions";
 import { AutoridadProvider } from "@/components/radar/Autoridad";
 import { BarraSeleccion, ResumenSeleccion } from "@/components/radar/Seleccion";
 
@@ -104,6 +105,9 @@ export function Index() {
   const leerAut = useServerFn(leerAutoridad);
   const entidades = useMemo(() => [...new Set(data.map((a) => a.entidad))].sort(), [data]);
   const qa = useQuery({ queryKey: ["autoridad", entidades], queryFn: () => leerAut({ data: { entidades } }), enabled: entidades.length > 0, staleTime: 10 * 60_000, retry: false });
+  // «Quién es» en Wikipedia para las fichas sin contexto: una consulta por tema, recordada mientras dure la sesión.
+  const quienEsFn = useServerFn(buscarQuienEs);
+  const quienEs = useCallback((entidad: string) => qc.fetchQuery({ queryKey: ["quien_es", entidad], queryFn: () => quienEsFn({ data: { entidad } }), staleTime: Infinity, retry: false }), [qc, quienEsFn]);
   const descartes = (qd.data ?? []).filter((d) => pasaSenal(d, senal) && (revision === "todos" || (revision === "marcados" ? !!d.veredicto : !d.veredicto)));
 
   const visibles = delPeriodo.filter((a) => (prio === "todas" || a.prioridad === prio) && pasaEstado(a.estado, estado) && pasaFuente(a, fuente) && pasaAutoridad(qa.data?.temas[a.entidad]?.nivel, autoridad));
@@ -413,7 +417,7 @@ export function Index() {
               </div>
               {hayMarcadas ? <div className="max-lg:hidden"><ResumenSeleccion alertas={marcadasVisibles} onQuitar={(id) => setMarcadas((p) => { const n = new Set(p); n.delete(id); return n; })}
                 onUtil={() => void valorarVarias(marcadasVisibles, "util")} onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} /></div> : null}
-              <div className={cn(hayMarcadas && "lg:hidden")}><Detalle a={actual} propio={propio} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} /></div>
+              <div className={cn(hayMarcadas && "lg:hidden")}><Detalle a={actual} propio={propio} buscarQuienEs={quienEs} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} /></div>
             </> : null}
           </div>
         </div>
