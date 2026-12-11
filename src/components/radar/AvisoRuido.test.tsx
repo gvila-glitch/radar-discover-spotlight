@@ -13,7 +13,7 @@ describe("AvisoRuido", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "«Supervivientes» marcada como ruido. Ya no sale en la lista.",
     );
-    expect(screen.getByText("Para volver a verla: Estado › Ruido.")).toBeInTheDocument();
+    expect(screen.getByText("Para volver a verla: Más filtros › Estado › Ruido.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
     expect(onDeshacer).toHaveBeenCalledOnce();
   });
@@ -35,5 +35,12 @@ describe("AvisoRuido", () => {
     fireEvent.click(tarde);
     expect(onMotivo).toHaveBeenLastCalledWith(null);
     expect(tarde).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("varias a la vez: lo dice en plural y el motivo vale para todas", () => {
+    render(<AvisoRuido nombre="X" n={3} saleDeLista onDeshacer={vi.fn()} onMotivo={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("3 alertas marcadas como ruido. Ya no salen en la lista.");
+    expect(screen.getByText("¿Por qué? (opcional, un clic; vale para todas)")).toBeInTheDocument();
+    expect(screen.getByText("Para volver a verlas: Más filtros › Estado › Ruido.")).toBeInTheDocument();
   });
 });
