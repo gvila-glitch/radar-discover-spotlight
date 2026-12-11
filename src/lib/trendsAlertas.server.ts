@@ -12,8 +12,8 @@ import {
   type TendenciaX,
 } from "./trendsAlertas";
 import { conBloqueoRadar } from "./jobLock.server";
-import { conNoticia, sinPrefijo } from "./contexto";
-import { buscarNoticiaGoogle } from "./contexto.server";
+import { conNoticia, conResumen, sinPrefijo } from "./contexto";
+import { buscarNoticiaGoogle, buscarResumenWikipedia } from "./contexto.server";
 import { clasificarConIA, informeIA, leerPerfilIA } from "./ia.server";
 import { filasDescartesTrends } from "./descartes";
 import { guardarDescartes } from "./descartes.server";
@@ -127,13 +127,15 @@ async function ejecutarConversion(client: SupabaseClient<Database>, now: Date) {
     xTendencias,
     ia: ia.clasificaciones,
   });
-  // Las que vienen solo de X no traen titular: se busca el último en Google Noticias para saber de qué se habla
-  // (como mucho 3 búsquedas a la vez y 3 s; si falla, la alerta se guarda con el contexto de siempre).
+  // Las que vienen solo de X no traen titular: se busca el último en Google Noticias para saber de qué se habla; si no
+  // hay, al menos quién es según Wikipedia (3 s cada búsqueda; si fallan, la alerta se guarda con el contexto de siempre).
   const nuevas = await Promise.all(
     plan.nuevas.map(async (a) => {
       if (a.trends_activo || a.x_posicion == null) return a;
       const noticia = await buscarNoticiaGoogle(sinPrefijo(a.entidad));
-      return noticia ? { ...a, contexto: conNoticia(a.contexto, noticia) } : a;
+      if (noticia) return { ...a, contexto: conNoticia(a.contexto, noticia) };
+      const resumen = await buscarResumenWikipedia(sinPrefijo(a.entidad));
+      return resumen ? { ...a, contexto: conResumen(a.contexto, resumen) } : a;
     }),
   );
   const contextoNoticias = nuevas.filter((a, i) => a !== plan.nuevas[i]).length;

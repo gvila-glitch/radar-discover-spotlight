@@ -216,6 +216,16 @@ describe("leerContexto (partes del contexto para la ficha)", () => {
     ).toEqual(vacio);
   });
 
+  it("alerta de X sin noticia pero con quién es según Wikipedia: descripción y frase", () => {
+    const contexto = conResumen(soloX, { descripcion: "Músico español", frase: "Roberto Iniesta fue un cantante." });
+    expect(leerContexto({ ...base, contexto })).toEqual({
+      ...vacio,
+      queEs: "Músico español",
+      frase: "Roberto Iniesta fue un cantante.",
+      x: { categoria: "Política", publicaciones: "12.300 publicaciones" },
+    });
+  });
+
   it("alerta de Trends: el titular es de lo que se habla; con X, sus datos salen de «Fuentes»", () => {
     const trends = { ...base, trends_activo: true };
     expect(
