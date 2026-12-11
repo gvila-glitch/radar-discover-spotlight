@@ -7,11 +7,15 @@ import { listAlertas, valorar } from "@/lib/alertasRepo";
 import { toast } from "sonner";
 
 import { crearDemoAlertas } from '@/data/demoAlertas';
+import { esHoy } from "@/lib/fechas";
 vi.mock('@/lib/alertasRepo', () => ({ listAlertas: vi.fn(async () => crearDemoAlertas()), valorar: vi.fn() }));
 // Los avisos se comprueban sin pintarlos (el de ruido se pinta aparte para pulsar «Deshacer»).
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), custom: vi.fn(), dismiss: vi.fn(), success: vi.fn() }) }));
 // Datos de ejemplo: 8 alertas en los últimos 7 días (la más antigua, hace 65 h).
 // estado "ruido" -> 1 (Comparecencia en el Congreso), que por defecto no se ve («Todos menos ruido»); prioridad "alta" -> 4.
+// Las leídas se guardan en el navegador: cada prueba empieza sin ninguna.
+beforeEach(() => localStorage.clear());
+
 function renderPanel() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -63,7 +67,7 @@ describe("selectores de filtros", () => {
     expect(
       await screen.findByText("Hoy todavía no hay alertas. Cambia el periodo para ver las anteriores."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Aún no hay alertas que valorar.")).toBeInTheDocument();
+    expect(screen.getByText("Hoy todavía no hay alertas.")).toBeInTheDocument();
   });
 
   it("Estado Ruido deja solo la alerta de ruido", async () => {
@@ -143,12 +147,20 @@ describe("selectores de filtros", () => {
     expect(screen.getByLabelText("Estado")).toBeInTheDocument();
   });
 
-  it("arriba, la tarea: cuántas quedan por valorar en el periodo", async () => {
+  it("arriba, lo nuevo de hoy (sin «por valorar»); al elegir una alerta deja de ser nueva", async () => {
+    // Nuevas: pendientes de hoy, de menos de 24 h y sin abrir (depende de la hora a la que se ejecute la prueba).
+    const nuevas = crearDemoAlertas().filter((a) => a.estado === "pendiente" && esHoy(a.creada_en) && Date.now() - Date.parse(a.creada_en) < 24 * 3600000);
     await panelSieteDias();
-    // Ejemplo: 3 pendientes en los últimos 7 días.
-    expect(
-      screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "Tienes 3 alertas por valorar. Abre cada una y decide si nos sirve."),
-    ).toBeInTheDocument();
+    const frase = (n: number) => (n === 0 ? "Nada nuevo desde la última vez que miraste." : `${n} ${n === 1 ? "alerta nueva" : "alertas nuevas"} hoy.`);
+    expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === frase(nuevas.length))).toBeInTheDocument();
+    expect(screen.queryByText(/por valorar/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Pendiente")).not.toBeInTheDocument();
+    if (!nuevas.length) return;
+    const fila = () => screen.getByRole("option", { name: new RegExp(nuevas[0]!.entidad) });
+    expect(within(fila()).getByRole("img", { name: "Nueva" })).toBeInTheDocument();
+    fireEvent.click(fila());
+    await waitFor(() => expect(within(fila()).queryByRole("img", { name: "Nueva" })).not.toBeInTheDocument());
+    expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === frase(nuevas.length - 1))).toBeInTheDocument();
   });
 
 });
@@ -167,10 +179,10 @@ describe("marcar como ruido desde la lista", () => {
   });
   const ficha = (nombre: string) => screen.getByRole("heading", { level: 2, name: nombre });
 
-  it("«No, es ruido» en la ficha: sale de la lista, pasa a la siguiente y «Deshacer» la recupera", async () => {
+  it("«Es ruido» en la ficha: sale de la lista, pasa a la siguiente y «Deshacer» la recupera", async () => {
     await panelSieteDias();
     expect(ficha("Negociación de los Presupuestos")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "No, es ruido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Es ruido" }));
     await waitFor(() => expect(screen.getByText("6 de 8")).toBeInTheDocument());
     expect(ficha("IPC adelantado")).toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(toast.custom)).toHaveBeenCalledOnce());
@@ -260,30 +272,20 @@ describe("valorar varias a la vez", () => {
     [8, 7, 3].forEach((id) => expect(vi.mocked(valorar)).toHaveBeenCalledWith(id, expect.objectContaining({ estado: "pendiente" })));
   });
 
-  it("teclado: X marca la abierta y U marca como útiles las marcadas", async () => {
+  it("teclado: X marca la abierta y R marca como ruido las marcadas", async () => {
     await panelSieteDias();
     const lista = screen.getByRole("listbox", { name: "Alertas" });
     fireEvent.keyDown(lista, { key: "x" });
     fireEvent.keyDown(lista, { key: "ArrowDown" });
     fireEvent.keyDown(lista, { key: "x" });
     expect(screen.getByRole("toolbar", { name: "Acciones con las alertas marcadas" })).toHaveTextContent("2 marcadas");
-    fireEvent.keyDown(lista, { key: "u" });
+    expect(screen.queryByRole("button", { name: /útiles/ })).not.toBeInTheDocument();
+    fireEvent.keyDown(lista, { key: "r" });
     await waitFor(() => expect(vi.mocked(valorar)).toHaveBeenCalledTimes(2));
-    [8, 7].forEach((id) => expect(vi.mocked(valorar)).toHaveBeenCalledWith(id, expect.objectContaining({ estado: "util" })));
-    expect(vi.mocked(toast)).toHaveBeenLastCalledWith("2 alertas marcadas como útiles.", expect.objectContaining({ action: expect.objectContaining({ label: "Deshacer" }) }));
-    expect(screen.queryByRole("toolbar", { name: "Acciones con las alertas marcadas" })).not.toBeInTheDocument();
-  });
-
-  it("sin marcadas, U marca como útil la abierta; en una ya valorada, solo avisa", async () => {
-    await panelSieteDias();
-    const lista = screen.getByRole("listbox", { name: "Alertas" });
-    fireEvent.keyDown(lista, { key: "U" });
-    await waitFor(() => expect(vi.mocked(valorar)).toHaveBeenCalledWith(8, expect.objectContaining({ estado: "util" })));
-    fireEvent.keyDown(lista, { key: "ArrowDown" });
-    fireEvent.keyDown(lista, { key: "ArrowDown" });
+    [8, 7].forEach((id) => expect(vi.mocked(valorar)).toHaveBeenCalledWith(id, expect.objectContaining({ estado: "ruido" })));
+    // La U ya no hace nada.
     vi.mocked(valorar).mockClear();
     fireEvent.keyDown(lista, { key: "u" });
-    expect(vi.mocked(toast)).toHaveBeenLastCalledWith(expect.stringContaining("Ya está valorada como «Útil»"));
     expect(vi.mocked(valorar)).not.toHaveBeenCalled();
   });
 });
@@ -331,10 +333,10 @@ describe("en el móvil", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("al marcar «No, es ruido» vuelve a la lista, con el aviso de «Deshacer»", async () => {
+  it("al marcar «Es ruido» vuelve a la lista, con el aviso de «Deshacer»", async () => {
     await panelSieteDias();
     pulsar("IPC adelantado");
-    fireEvent.click(screen.getByRole("button", { name: "No, es ruido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Es ruido" }));
     await waitFor(() => expect(estadoFicha()).toBe("cerrada"));
     await waitFor(() => expect(screen.getByText("6 de 8")).toBeInTheDocument());
     expect(vi.mocked(toast.custom)).toHaveBeenCalledOnce();

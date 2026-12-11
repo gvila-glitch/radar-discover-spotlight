@@ -11,9 +11,9 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}`
 
 const BTN = "rounded-md border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring";
 
-/** Barra de acciones: «3 marcadas · Marcar como útiles · Marcar como ruido · Quitar». La casilla marca o desmarca todas. */
-export function BarraSeleccion({ n, total, onTodas, onUtil, onRuido, onQuitar }: {
-  n: number; total: number; onTodas: () => void; onUtil: () => void; onRuido: () => void; onQuitar: () => void;
+/** Barra de acciones: «3 marcadas · Marcar como ruido · Quitar». La casilla marca o desmarca todas. */
+export function BarraSeleccion({ n, total, onTodas, onRuido, onQuitar }: {
+  n: number; total: number; onTodas: () => void; onRuido: () => void; onQuitar: () => void;
 }) {
   const todas = n === total;
   return (
@@ -26,7 +26,6 @@ export function BarraSeleccion({ n, total, onTodas, onUtil, onRuido, onQuitar }:
           className="size-4 cursor-pointer accent-primary" />
         <span className="tabular-nums">{plural(n, "marcada", "marcadas")}</span>
       </label>
-      <button type="button" onClick={onUtil} className={BTN}>Marcar como útiles</button>
       <button type="button" onClick={onRuido} className={BTN}>Marcar como ruido</button>
       <button type="button" onClick={onQuitar} className="px-1 text-sm text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">Quitar</button>
     </div>
@@ -34,8 +33,8 @@ export function BarraSeleccion({ n, total, onTodas, onUtil, onRuido, onQuitar }:
 }
 
 /** En lugar de la ficha, mientras hay alertas marcadas: cuáles son, con los mismos botones y «Quitar» en cada una. */
-export function ResumenSeleccion({ alertas, onQuitar, onUtil, onRuido }: {
-  alertas: Alerta[]; onQuitar: (id: number) => void; onUtil: () => void; onRuido: () => void;
+export function ResumenSeleccion({ alertas, onQuitar, onRuido }: {
+  alertas: Alerta[]; onQuitar: (id: number) => void; onRuido: () => void;
 }) {
   return (
     <section aria-label="Alertas marcadas" className="border border-caja bg-card px-6 py-5">
@@ -56,10 +55,8 @@ export function ResumenSeleccion({ alertas, onQuitar, onUtil, onRuido }: {
         })}
       </ul>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onUtil} className={BTN}>Marcar como útiles</button>
-        <button type="button" onClick={onRuido} className={BTN}>Marcar como ruido</button>
+          <button type="button" onClick={onRuido} className={BTN}>Marcar como ruido</button>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Cuentan igual que valorarlas una a una: queda quién las valoró y cuándo.</p>
     </section>
   );
 }

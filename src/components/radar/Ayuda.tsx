@@ -36,9 +36,9 @@ export function PrimerosPasos({ onCerrar }: { onCerrar: () => void }) {
           <Info aria-hidden className="inline size-3.5 align-[-2px]" />.
         </li>
         <li>
-          Contesta <span className="text-foreground">«¿Te sirve esta alerta?»</span>. Para quitar
-          una de la lista sin abrirla, pulsa <span className="text-foreground">Es ruido</span> al
-          pasar el ratón por la fila, o la tecla <span className="text-foreground">R</span>.
+          Si no nos interesa, pulsa <span className="text-foreground">Es ruido</span>: sale de la lista
+          y el radar aprende. También al pasar el ratón por la fila o con la tecla{" "}
+          <span className="text-foreground">R</span>. Lo demás no hace falta marcarlo.
         </li>
       </ol>
       <Button size="sm" className="mt-3" onClick={onCerrar}>
