@@ -33,6 +33,8 @@ import { leerAutoridad } from "@/lib/autoridad.functions";
 import { buscarQuienEs } from "@/lib/quienEs.functions";
 import { AutoridadProvider } from "@/components/radar/Autoridad";
 import { BarraSeleccion, ResumenSeleccion } from "@/components/radar/Seleccion";
+import { useLeidas } from "@/components/radar/useLeidas";
+import { seguimientoCerrado } from "@/lib/metricas";
 
 export const Route = createFileRoute("/_authenticated/")({
   ssr: false,
@@ -87,6 +89,12 @@ export function Index() {
   // Alertas marcadas para valorarlas a la vez (solo pendientes y solo las que se ven; ver «marcadasVisibles»).
   const [marcadas, setMarcadas] = useState<Set<number>>(() => new Set());
   const ultimaMarcada = useRef<number | null>(null);
+  // Leídas en este navegador; una alerta es nueva si sigue pendiente, en sus primeras 24 h y sin abrir.
+  const { leida, marcar: marcarLeida } = useLeidas();
+  const esNueva = (a: Alerta) => a.estado === "pendiente" && !leida(a.id) && !seguimientoCerrado(a.creada_en);
+  // Elegir una alerta (clic, flechas, ‹ ›) la marca como leída; la que se abre sola al entrar, no.
+  const elegir = (id: number) => { setSel(id); marcarLeida(id); };
+  useEffect(() => { if (sel != null) marcarLeida(sel); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
 
   const qc = useQueryClient();
@@ -180,8 +188,8 @@ export function Index() {
   }
   const quitarMarcas = () => { setMarcadas(new Set()); ultimaMarcada.current = null; };
 
-  // Valorar varias a la vez (útil o ruido). Igual que una a una, pero un solo aviso con «Deshacer» para todas.
-  async function valorarVarias(lista: Alerta[], nuevo: "util" | "ruido") {
+  // Marcar varias como ruido a la vez. Igual que una a una, pero un solo aviso con «Deshacer» para todas.
+  async function valorarVarias(lista: Alerta[], nuevo: "ruido") {
     if (!lista.length) return;
     quitarMarcas();
     const ids = new Set(lista.map((a) => a.id));
@@ -211,17 +219,7 @@ export function Index() {
         void onValorar({ ...antes, estado: nuevo, motivo_ruido: ahora?.motivo_ruido ?? null }, antes.estado, antes.pieza_url);
       }
     };
-    if (nuevo === "ruido") {
-      avisarRuido({ nombre: nombreVisible(hechas[0]!.entidad), n: hechas.length, saleDeLista, onDeshacer: deshacerTodas, onMotivo: (m) => { for (const a of hechas) void onMotivo(a, m); } });
-    } else {
-      toast(hechas.length === 1 ? `«${nombreVisible(hechas[0]!.entidad)}» marcada como útil.` : `${hechas.length} alertas marcadas como útiles.`, { action: { label: "Deshacer", onClick: deshacerTodas } });
-    }
-  }
-
-  // Tecla U: útil la abierta (si no hay marcadas). Solo pendientes, como la R.
-  function utilRapido(a: Alerta) {
-    if (a.estado !== "pendiente") { toast(`Ya está valorada como «${ESTADO_LABEL[a.estado]}». Si hace falta, cámbiala desde la ficha.`); return; }
-    void valorarVarias([a], "util");
+    avisarRuido({ nombre: nombreVisible(hechas[0]!.entidad), n: hechas.length, saleDeLista, onDeshacer: deshacerTodas, onMotivo: (m) => { for (const a of hechas) void onMotivo(a, m); } });
   }
 
   async function onMotivo(a: Alerta, motivo: MotivoRuido | null) {
@@ -249,7 +247,7 @@ export function Index() {
   const posicion = visibles.findIndex((a) => a.id === actual?.id);
   function irA(a: Alerta | undefined) {
     if (!a) return;
-    setSel(a.id); ficha.abrir(a.id);
+    elegir(a.id); ficha.abrir(a.id);
     const el = fichaRef.current; if (el && typeof el.scrollTo === "function") el.scrollTo({ top: 0 });
   }
   const nFiltros = [prio !== "todas", estado !== "sin_ruido", fuente !== "todas", autoridad !== "todas", periodo !== "hoy", senal !== "todas", revision !== "todos"].filter(Boolean).length;
@@ -259,11 +257,11 @@ export function Index() {
     const tecla = e.key.toLowerCase();
     if (tecla === "escape" && hayMarcadas) { e.preventDefault(); quitarMarcas(); return; }
     if (tecla === "x") { if (actual) { e.preventDefault(); alternarMarca(actual, e.shiftKey); } return; }
-    if (tecla === "r" || tecla === "u") {
+    if (tecla === "r") {
       e.preventDefault();
-      // Con alertas marcadas, R y U valen para todas; si no, para la abierta.
-      if (hayMarcadas) void valorarVarias(marcadasVisibles, tecla === "r" ? "ruido" : "util");
-      else if (actual) (tecla === "r" ? ruidoRapido : utilRapido)(actual);
+      // Con alertas marcadas, R vale para todas; si no, para la abierta.
+      if (hayMarcadas) void valorarVarias(marcadasVisibles, "ruido");
+      else if (actual) ruidoRapido(actual);
       // La seleccionada puede haber cambiado (la siguiente): el foco va con ella para seguir con el teclado.
       setTimeout(() => listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus(), 0);
       return;
@@ -272,15 +270,16 @@ export function Index() {
     e.preventDefault();
     const i = visibles.findIndex((a) => a.id === actual?.id);
     const n = visibles[Math.min(visibles.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
-    if (n) { setSel(n.id); listRef.current?.querySelector<HTMLElement>(`[data-id="${n.id}"]`)?.focus(); }
+    if (n) { elegir(n.id); listRef.current?.querySelector<HTMLElement>(`[data-id="${n.id}"]`)?.focus(); }
   }
 
-  // Arriba, la tarea (cuántas quedan por valorar en el periodo elegido), no la descripción del radar.
-  const porValorar = delPeriodo.filter((a) => a.estado === "pendiente").length;
+  // Arriba, lo nuevo de hoy (información, no una tarea pendiente).
+  const deHoy = data.filter((a) => esHoy(a.creada_en));
+  const nuevasHoy = deHoy.filter(esNueva).length;
   const fraseTarea = isLoading || isError ? null
-    : porValorar > 0 ? <>Tienes <b>{porValorar} {porValorar === 1 ? "alerta" : "alertas"} por valorar</b>. {porValorar === 1 ? "Ábrela" : "Abre cada una"} y decide si nos sirve.</>
-    : delPeriodo.length > 0 ? "Todo valorado. Las alertas nuevas aparecerán aquí."
-    : "Aún no hay alertas que valorar.";
+    : nuevasHoy > 0 ? <><b>{nuevasHoy} {nuevasHoy === 1 ? "alerta nueva" : "alertas nuevas"}</b> hoy.</>
+    : deHoy.length > 0 ? "Nada nuevo desde la última vez que miraste."
+    : "Hoy todavía no hay alertas.";
   // «Más filtros»: Estado, Autoridad y Fuente, plegados. Si alguno está en uso, se ven siempre (para no esconder un filtro activo).
   const nMasFiltros = [estado !== "sin_ruido", autoridad !== "todas", fuente !== "todas"].filter(Boolean).length;
   const verMasFiltros = masFiltros || nMasFiltros > 0;
@@ -298,7 +297,7 @@ export function Index() {
       {/* Con alertas marcadas, la barra de acciones ocupa el sitio de los filtros; al terminar, vuelven tal cual. */}
       {hayMarcadas && <BarraSeleccion n={marcadasVisibles.length} total={pendientesVisibles.length}
         onTodas={() => (marcadasVisibles.length === pendientesVisibles.length ? quitarMarcas() : setMarcadas(new Set(pendientesVisibles.map((a) => a.id))))}
-        onUtil={() => void valorarVarias(marcadasVisibles, "util")} onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} onQuitar={quitarMarcas} />}
+        onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} onQuitar={quitarMarcas} />}
       {/* Los filtros en una sola línea: el nombre encima de cada desplegable (al lado no caben en la caja de la lista). */}
       <div className={cn(hayMarcadas && "lg:hidden")}><div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-t bg-muted/60 px-3 py-2">
         <SelectorVistas vista={vista} onCambio={setVista} cuentas={{ alertas: isLoading ? null : visibles.length, descartes: qd.isLoading ? null : descartes.length, todas: isLoading || qd.isLoading ? null : visibles.length + descartes.length }} />
@@ -370,7 +369,7 @@ export function Index() {
                     const marcada = marcadas.has(a.id) && a.estado === "pendiente";
                     return (
                       <li key={a.id} data-id={a.id} role="option" aria-selected={on} tabIndex={on ? 0 : -1}
-                        onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
+                        onClick={() => { elegir(a.id); ficha.abrir(a.id); }}
                         className={cn("group relative flex cursor-pointer gap-3 px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                           // Con alertas marcadas, el fondo azul es solo «marcada»; la abierta conserva la raya (donde está el teclado).
                           marcada || (on && !hayMarcadas) ? "bg-accent" : "hover:bg-muted",
@@ -383,7 +382,7 @@ export function Index() {
                               className="size-4 cursor-pointer accent-primary" />
                           )}
                         </span>
-                        <ContenidoAlerta a={a} propio={propio} />
+                        <ContenidoAlerta a={a} propio={propio} nueva={esNueva(a)} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
                         {a.estado === "pendiente" && (
                           <div className="absolute inset-y-0 right-0 hidden w-32 items-center justify-end bg-inherit pr-3 group-hover:flex">
@@ -399,7 +398,7 @@ export function Index() {
                   })}
                 </ul>
                 <p id="atajos-lista" className="flex flex-wrap items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground max-lg:hidden">
-                  <Tecla>↑</Tecla><Tecla>↓</Tecla> cambiar de alerta <span aria-hidden>·</span> <Tecla>X</Tecla> marcar varias <span aria-hidden>·</span> <Tecla>U</Tecla> útil <span aria-hidden>·</span> <Tecla>R</Tecla> ruido <span>(la abierta o las marcadas)</span>
+                  <Tecla>↑</Tecla><Tecla>↓</Tecla> cambiar de alerta <span aria-hidden>·</span> <Tecla>X</Tecla> marcar varias <span aria-hidden>·</span> <Tecla>R</Tecla> ruido <span>(la abierta o las marcadas)</span>
                 </p>
               </>)}
           </div>
@@ -416,7 +415,7 @@ export function Index() {
                 </span>
               </div>
               {hayMarcadas ? <div className="max-lg:hidden"><ResumenSeleccion alertas={marcadasVisibles} onQuitar={(id) => setMarcadas((p) => { const n = new Set(p); n.delete(id); return n; })}
-                onUtil={() => void valorarVarias(marcadasVisibles, "util")} onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} /></div> : null}
+                onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} /></div> : null}
               <div className={cn(hayMarcadas && "lg:hidden")}><Detalle a={actual} propio={propio} buscarQuienEs={quienEs} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} /></div>
             </> : null}
           </div>

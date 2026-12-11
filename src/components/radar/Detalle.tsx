@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ExternalLink, FileCheck, Newspaper, TrendingUp } from "lucide-react";
+import { ExternalLink, FileCheck, Newspaper, TrendingUp, X } from "lucide-react";
 import type { PiezaPublicada } from "@/lib/piezas";
 import type { ResumenWikipedia } from "@/lib/contexto";
 import { cn } from "@/lib/utils";
@@ -7,19 +7,20 @@ import type { Alerta, Estado } from "@/lib/types";
 import { fechaLarga, hace, hora24, esHoy } from "@/lib/fechas";
 import { llegadaAlerta } from "@/lib/llegadaNuestra";
 import { HORAS_SEGUIMIENTO, nombreVisible, seguimientoCerrado, sinDatosDiscover } from "@/lib/metricas";
-import { BloqueFicha, ENLACE_SUAVE, Etiqueta, Pliegue } from "./ui";
+import { BloqueFicha, ENLACE_SUAVE, ESTADO_LABEL, Etiqueta, Pliegue } from "./ui";
 import { puntuarAlerta, UMBRAL_ALTA } from "@/lib/prioridad";
 import { DesglosePuntos } from "./Puntos";
 import { InfoAyuda } from "./InfoAyuda";
-import { AYUDA_COMPETENCIA, AYUDA_INTERESA, AYUDA_PIEZA_SUGERIDA, AYUDA_POR_QUE_AHORA, AyudaMedios, AyudaValoracion } from "./textosAyuda";
+import { AYUDA_COMPETENCIA, AYUDA_INTERESA, AYUDA_PIEZA_SUGERIDA, AYUDA_POR_QUE_AHORA, AyudaMedios } from "./textosAyuda";
 import { BloqueAutoridad, EtiquetaAutoridad } from "./Autoridad";
 import { dominioDe } from "@/lib/discoverMap";
 import { enlaceX, leerContexto } from "@/lib/contexto";
 import { MOTIVOS_RUIDO, sugerenciaNoCubrimos, type MotivoRuido } from "@/lib/ruido";
 
 // Ficha de una alerta. Arriba, la cabecera: nombre, quién es (una línea de Wikipedia), qué ha pasado (la noticia que lo
-// mueve), por qué nos interesa (afinidad) y las etiquetas con los datos. Debajo, «Por qué ahora», la competencia y nuestras piezas, con lo largo plegado; al pie,
-// los botones de valoración, siempre a la vista. Los titulares que se pueden abrir van con ENLACE_SUAVE, sin iconos.
+// mueve), por qué nos interesa (afinidad) y las etiquetas con los datos. Debajo, «Por qué ahora», la competencia y nuestras
+// piezas, con lo largo plegado. Sin preguntas de valoración: la única acción es «Es ruido» (limpia la lista y enseña al
+// filtro); que acabó en pieza lo dicen el sitemap y Snoop, no quien la lee. Los titulares que se pueden abrir van con ENLACE_SUAVE, sin iconos.
 const LLEGADA_TEXTO = { ok: "vas a tiempo", warn: "justo", bad: "tarde" } as const;
 // Pasadas las 24 h de seguimiento, la llegada es historia: sin «vas».
 const LLEGADA_PASADA = { ok: "a tiempo", warn: "justo", bad: "tarde" } as const;
@@ -50,10 +51,6 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   onMotivo?: ((motivo: MotivoRuido | null) => void) | undefined;
   onNoCubrimos?: ((tipo: "criterio" | "nombre", texto: string) => Promise<boolean>) | undefined;
 }) {
-  const [editUrl, setEditUrl] = useState(false);
-  const [url, setUrl] = useState("");
-  const urlValida = url === "" || /^https:\/\/\S+$/.test(url);
-  useEffect(() => { setEditUrl(false); setUrl(a.pieza_url ?? ""); }, [a.id, a.pieza_url]);
 
   const c = leerContexto(a);
   const puntos = puntuarAlerta(a);
@@ -81,19 +78,21 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   const medios = a.medios_discover === 0 ? "Nadie" : `${a.medios_discover} ${a.medios_discover === 1 ? "medio" : "medios"}`;
   const ayudaMedios = <InfoAyuda tema="Medios en Discover"><AyudaMedios /></InfoAyuda>;
 
-  // En el móvil, los tres botones del mismo ancho en una fila, fáciles de pulsar con el dedo.
-  const btn = (estado: Estado, label: string, onClick?: () => void) => (
-    <button aria-pressed={a.estado === estado} onClick={onClick ?? (() => onValorar(estado))}
-      className={cn("rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring max-lg:flex-1 max-lg:basis-0 max-lg:whitespace-nowrap max-lg:px-2 max-lg:py-2",
-        a.estado === estado ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}>
-      {label}
-    </button>
-  );
 
   return (
     <article className="break-words border border-caja bg-card" aria-label={`Detalle: ${a.entidad}`}>
       <div className="px-6 pt-5 pb-4">
-        <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
+          {/* Valoraciones de antes (cuando había «Útil» y «La publicamos»): se dicen, sin botones. */}
+          {(a.estado === "util" || a.estado === "publicada") && <span className="text-xs text-muted-foreground">Valorada como «{ESTADO_LABEL[a.estado]}»{a.estado_actualizado_en ? ` ${hace(a.estado_actualizado_en)}` : ""}</span>}
+          {a.estado !== "ruido" && (
+            <button type="button" onClick={() => onValorar("ruido")}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+              <X aria-hidden className="size-4" />Es ruido
+            </button>
+          )}
+        </div>
         <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{nombreVisible(a.entidad)}</h2>
         {quienEs && <QuienEs key={a.id} texto={quienEs} />}
         {gancho && (
@@ -126,15 +125,21 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         </div>
       </div>
 
+      {a.estado === "ruido" && (
+        <section aria-label="Marcada como ruido" className="border-t border-border/70 bg-muted/60 px-6 py-4">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="font-medium">Marcada como ruido</span>
+            {a.estado_actualizado_en && <span className="text-xs text-muted-foreground">{hace(a.estado_actualizado_en)}{a.estado_por ? ` por ${a.estado_por}` : ""}</span>}
+            <button type="button" onClick={() => onValorar("pendiente")} className="ml-auto text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">No es ruido</button>
+          </div>
+          {onMotivo && <SeccionRuido key={a.id} a={a} esAdmin={esAdmin} onMotivo={onMotivo} onNoCubrimos={onNoCubrimos} />}
+        </section>
+      )}
+
       {pieza && a.estado !== "publicada" && (
         <BloqueFicha titulo="Posible pieza nuestra ya publicada" icono={FileCheck} derecha={hace(pieza.publicada_en)} ayuda={AYUDA_PIEZA_SUGERIDA}>
-          <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-            <a href={pieza.url} target="_blank" rel="noopener noreferrer" title="Abrir la pieza en otra pestaña" className={cn("min-w-0 flex-1 text-sm", ENLACE_SUAVE)}>{pieza.titulo}</a>
-            <button type="button" onClick={() => onValorar("publicada", pieza.url)}
-              className="shrink-0 rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-              Es esta: «La publicamos»
-            </button>
-          </div>
+          {/* Solo informa: que estamos en Discover lo dice Snoop («Nosotros N.º»); no hay que confirmar nada. */}
+          <a href={pieza.url} target="_blank" rel="noopener noreferrer" title="Abrir la pieza en otra pestaña" className={cn("text-sm", ENLACE_SUAVE)}>{pieza.titulo}</a>
         </BloqueFicha>
       )}
 
@@ -150,39 +155,6 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
 
       <BloqueAutoridad key={a.id} entidad={a.entidad} />
 
-      <div className="sticky bottom-0 z-10 border-t bg-card px-6 py-3 shadow-[0_-6px_12px_-10px_rgba(0,0,0,0.35)]">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-auto inline-flex items-center gap-1.5 text-[15px] font-semibold max-lg:basis-full">¿Te sirve esta alerta?<InfoAyuda tema="¿Te sirve esta alerta?"><AyudaValoracion /></InfoAyuda></span>
-          {btn("util", "Sí, útil")}
-          {btn("ruido", "No, es ruido")}
-          {btn("publicada", "La publicamos", () => { onValorar("publicada", a.estado === "publicada" ? a.pieza_url : null); setEditUrl(true); })}
-        </div>
-        {a.estado === "ruido" && onMotivo && <SeccionRuido key={a.id} a={a} esAdmin={esAdmin} onMotivo={onMotivo} onNoCubrimos={onNoCubrimos} />}
-        {a.estado === "publicada" && editUrl && (
-          <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!urlValida) return; onValorar("publicada", url || null); setEditUrl(false); }}>
-            <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
-              Enlace a nuestra pieza (opcional)
-              <input autoFocus type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://"
-                aria-invalid={!urlValida} className="rounded-md border border-input bg-background px-3 py-1.5 tabular-nums text-sm focus-visible:outline-2 focus-visible:outline-ring aria-invalid:border-destructive" />
-            </label>
-            <button type="submit" disabled={!urlValida} className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50">Guardar</button>
-            <button type="button" onClick={() => setEditUrl(false)} className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">Cancelar</button>
-            {!urlValida && <p className="w-full text-xs text-destructive">El enlace debe empezar por https://</p>}
-          </form>
-        )}
-        {a.estado === "publicada" && !editUrl && (
-          <p className="mt-3 text-sm">
-            {a.pieza_url ? <a href={a.pieza_url} target="_blank" rel="noreferrer" className="tabular-nums text-primary underline">{a.pieza_url}</a> : <span className="text-muted-foreground">Sin enlace a la pieza.</span>}
-            {" "}<button onClick={() => setEditUrl(true)} className="text-primary hover:underline">{a.pieza_url ? "Editar" : "Añadir enlace"}</button>
-          </p>
-        )}
-        {a.estado !== "pendiente" && (
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            {a.estado_actualizado_en && <span>Valorada {hace(a.estado_actualizado_en)} por {a.estado_por}</span>}
-            <button onClick={() => onValorar("pendiente")} className="text-primary underline-offset-2 hover:underline">Marcar como pendiente</button>
-          </p>
-        )}
-      </div>
     </article>
   );
 }

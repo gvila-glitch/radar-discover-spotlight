@@ -102,17 +102,12 @@ describe("Detalle (ficha de la alerta)", () => {
       "Por qué nos interesa",
       "Por qué ahora",
       "Competencia en Discover",
-      "¿Te sirve esta alerta?",
     ]) {
       expect(screen.getByRole("button", { name: `Qué es: ${tema}` })).toBeInTheDocument();
     }
     // Se abre al pulsar; la de los medios enseña la escala con sus colores.
     fireEvent.click(screen.getByRole("button", { name: "Qué es: Medios en Discover" }));
     expect(await screen.findByText("3–5 · justo")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Qué es: ¿Te sirve esta alerta?" }));
-    expect(
-      await screen.findByText(/Sale de la lista; la verás en Más filtros › Estado › Ruido/),
-    ).toBeInTheDocument();
   });
 
   it("por qué ahora: una línea con las fuentes que suben y el detalle (con «Ver en X») a un clic", () => {
@@ -249,30 +244,25 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(screen.getByText(/Medido en las 24 horas siguientes a la alerta/)).toBeInTheDocument();
   });
 
-  it("los botones valoran y «La publicamos» abre el hueco para el enlace solo al pulsarlo", () => {
+  it("sin preguntas de valoración: solo «Es ruido» arriba; lo valorado antes se dice, sin botones", () => {
     const onValorar = vi.fn();
     const { rerender } = render(<Detalle a={YOLANDA} onValorar={onValorar} />);
-    expect(screen.getByText("¿Te sirve esta alerta?")).toBeInTheDocument();
+    expect(screen.queryByText("¿Te sirve esta alerta?")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sí, útil|La publicamos/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Es ruido" }));
+    expect(onValorar).toHaveBeenLastCalledWith("ruido");
+    rerender(<Detalle a={{ ...YOLANDA, estado: "publicada", estado_actualizado_en: hace(3), estado_por: "Equipo" }} onValorar={onValorar} />);
+    expect(screen.getByText("Valorada como «Publicada» hace 3 min")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Enlace a nuestra pieza/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Marcar como pendiente" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Sí, útil" }));
-    expect(onValorar).toHaveBeenLastCalledWith("util");
-    fireEvent.click(screen.getByRole("button", { name: "La publicamos" }));
-    expect(onValorar).toHaveBeenLastCalledWith("publicada", null);
-    rerender(
-      <Detalle
-        a={{
-          ...YOLANDA,
-          estado: "publicada",
-          estado_actualizado_en: hace(3),
-          estado_por: "Equipo",
-        }}
-        onValorar={onValorar}
-      />,
-    );
-    expect(screen.getByLabelText(/Enlace a nuestra pieza/)).toBeInTheDocument();
-    expect(screen.getByText("Valorada hace 3 min por Equipo")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Marcar como pendiente" }));
+  });
+
+  it("marcada como ruido: lo dice, con «No es ruido» para volver atrás", () => {
+    const onValorar = vi.fn();
+    render(<Detalle a={{ ...YOLANDA, estado: "ruido", estado_actualizado_en: hace(3), estado_por: "Equipo" }} onValorar={onValorar} />);
+    const bloque = screen.getByRole("region", { name: "Marcada como ruido" });
+    expect(within(bloque).getByText("hace 3 min por Equipo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Es ruido" })).not.toBeInTheDocument();
+    fireEvent.click(within(bloque).getByRole("button", { name: "No es ruido" }));
     expect(onValorar).toHaveBeenLastCalledWith("pendiente");
   });
 
@@ -383,7 +373,7 @@ describe("posible pieza nuestra ya publicada", () => {
     render(<Detalle a={alerta({})} onValorar={vi.fn()} />);
     expect(screen.queryByRole("region", { name: "Posible pieza nuestra ya publicada" })).not.toBeInTheDocument();
   });
-  it("con pieza, el titular es el enlace (sin «Ver pieza»), y «Es esta» la confirma como publicada con su enlace", () => {
+  it("con pieza, el titular es el enlace; solo informa (no hay que confirmar nada)", () => {
     const onValorar = vi.fn();
     render(<Detalle a={alerta({})} pieza={pieza} onValorar={onValorar} />);
     const b = screen.getByRole("region", { name: "Posible pieza nuestra ya publicada" });
@@ -391,8 +381,8 @@ describe("posible pieza nuestra ya publicada", () => {
     expect(within(b).queryByText(/Ver pieza/)).not.toBeInTheDocument();
     // El aviso «puede no ser la que buscas» va en la ⓘ del título, no a la vista.
     expect(within(b).queryByText(/puede no ser la que buscas/)).not.toBeInTheDocument();
-    fireEvent.click(within(b).getByRole("button", { name: /Es esta/ }));
-    expect(onValorar).toHaveBeenCalledWith("publicada", pieza.url);
+    expect(within(b).queryByRole("button", { name: /Es esta/ })).not.toBeInTheDocument();
+    expect(onValorar).not.toHaveBeenCalled();
   });
   it("si la alerta ya está publicada, no se vuelve a sugerir", () => {
     render(<Detalle a={alerta({ estado: "publicada", pieza_url: "https://ej.es/x" })} pieza={pieza} onValorar={vi.fn()} />);

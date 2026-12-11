@@ -48,22 +48,3 @@ export const AYUDA_HISTORIAL =
   "Piezas nuestras de antes sobre el tema, con su tráfico de Discover. No son resultado de esta alerta.";
 export const AYUDA_KPI_MEDIOS =
   "Lo grande que se hizo el tema: la mediana de medios en Discover en las 24 h tras cada aviso. No dice si avisamos antes; por eso no tiene objetivo.";
-
-export function AyudaValoracion() {
-  return (
-    <>
-      <ul className="space-y-1">
-        <li>
-          <b>Sí, útil:</b> merecía el aviso, aunque no hagamos pieza.
-        </li>
-        <li>
-          <b>No, es ruido:</b> no aportaba. Sale de la lista; la verás en Más filtros › Estado › Ruido.
-        </li>
-        <li>
-          <b>La publicamos:</b> hicimos pieza. Cuenta también como útil: no hace falta marcar las dos.
-        </li>
-      </ul>
-      <p className="mt-2 text-xs text-muted-foreground">Así medimos si el radar acierta.</p>
-    </>
-  );
-}
