@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, FileCheck, Newspaper, TrendingUp } from "lucide-react";
 import type { PiezaPublicada } from "@/lib/piezas";
 import { cn } from "@/lib/utils";
@@ -6,18 +6,19 @@ import type { Alerta, Estado } from "@/lib/types";
 import { fechaLarga, hace, hora24, esHoy } from "@/lib/fechas";
 import { llegadaAlerta } from "@/lib/llegadaNuestra";
 import { HORAS_SEGUIMIENTO, nombreVisible, seguimientoCerrado, sinDatosDiscover } from "@/lib/metricas";
-import { BloqueFicha, Etiqueta, Pliegue } from "./ui";
+import { BloqueFicha, ENLACE_SUAVE, Etiqueta, Pliegue } from "./ui";
 import { puntuarAlerta, UMBRAL_ALTA } from "@/lib/prioridad";
 import { DesglosePuntos } from "./Puntos";
 import { InfoAyuda } from "./InfoAyuda";
-import { AYUDA_COMPETENCIA, AYUDA_INTERESA, AYUDA_POR_QUE_AHORA, AyudaMedios, AyudaValoracion } from "./textosAyuda";
+import { AYUDA_COMPETENCIA, AYUDA_INTERESA, AYUDA_PIEZA_SUGERIDA, AYUDA_POR_QUE_AHORA, AyudaMedios, AyudaValoracion } from "./textosAyuda";
 import { BloqueAutoridad, EtiquetaAutoridad } from "./Autoridad";
-import { Cronologia } from "./Cronologia";
+import { dominioDe } from "@/lib/discoverMap";
 import { enlaceX, leerContexto } from "@/lib/contexto";
 import { MOTIVOS_RUIDO, sugerenciaNoCubrimos, type MotivoRuido } from "@/lib/ruido";
 
-// Ficha de una alerta. Arriba, lo necesario para decidir (cabecera y «Por qué ahora»); debajo, la competencia y
-// nuestras piezas, con lo largo plegado; al pie, los botones de valoración, siempre a la vista.
+// Ficha de una alerta. Arriba, la cabecera: nombre, quién es (una línea de Wikipedia), por qué nos interesa (afinidad) y
+// las etiquetas con los datos. Debajo, «Por qué ahora», la competencia y nuestras piezas, con lo largo plegado; al pie,
+// los botones de valoración, siempre a la vista. Los titulares que se pueden abrir van con ENLACE_SUAVE, sin iconos.
 const LLEGADA_TEXTO = { ok: "vas a tiempo", warn: "justo", bad: "tarde" } as const;
 // Pasadas las 24 h de seguimiento, la llegada es historia: sin «vas».
 const LLEGADA_PASADA = { ok: "a tiempo", warn: "justo", bad: "tarde" } as const;
@@ -76,8 +77,14 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
       <div className="px-6 pt-5 pb-4">
         <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
         <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{nombreVisible(a.entidad)}</h2>
-        {c.queEs && <p className="mt-1 text-muted-foreground">{c.queEs}</p>}
-        {c.frase && <p className="mt-1 text-sm text-muted-foreground">«{c.frase}»</p>}
+        {(c.frase || c.queEs) && <QuienEs key={a.id} texto={c.frase ?? c.queEs ?? ""} />}
+        {(a.motivo_afinidad || seccion) && (
+          <p className="mt-3 text-sm">
+            {motivoLegible(a.motivo_afinidad)}
+            {seccion && <>{a.motivo_afinidad && <span className="text-muted-foreground"> · </span>}<span className="text-muted-foreground">Sección sugerida:</span> <span className="font-medium">{seccion}</span></>}
+            <InfoAyuda tema="Por qué nos interesa" className="ml-1.5 align-[-2px]">{AYUDA_INTERESA}</InfoAyuda>
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Etiqueta punto={a.prioridad === "alta" ? "bg-primary" : GRIS}>
             Prioridad {a.prioridad} ·
@@ -92,28 +99,17 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
               : <Etiqueta punto={LLEGADA_PUNTO[l.nivel]}>{a.medios_discover === 0 ? "Nadie en Discover aún" : `${medios} en Discover`} · {LLEGADA_TEXTO[l.nivel]} {ayudaMedios}</Etiqueta>}
           <EtiquetaAutoridad entidad={a.entidad} />
         </div>
-        {(a.motivo_afinidad || seccion) && (
-          <p className="mt-3 text-sm">
-            {motivoLegible(a.motivo_afinidad)}
-            {seccion && <>{a.motivo_afinidad && <span className="text-muted-foreground"> · </span>}<span className="text-muted-foreground">Sección sugerida:</span> <span className="font-medium">{seccion}</span></>}
-            <InfoAyuda tema="Por qué nos interesa" className="ml-1.5 align-[-2px]">{AYUDA_INTERESA}</InfoAyuda>
-          </p>
-        )}
       </div>
 
       {pieza && a.estado !== "publicada" && (
-        <BloqueFicha titulo="Posible pieza nuestra ya publicada" icono={FileCheck} derecha={hace(pieza.publicada_en)}>
-          <p className="text-sm">{pieza.titulo}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <a href={pieza.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline underline-offset-4">
-              Ver pieza<ExternalLink aria-hidden className="size-3.5" />
-            </a>
+        <BloqueFicha titulo="Posible pieza nuestra ya publicada" icono={FileCheck} derecha={hace(pieza.publicada_en)} ayuda={AYUDA_PIEZA_SUGERIDA}>
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+            <a href={pieza.url} target="_blank" rel="noopener noreferrer" title="Abrir la pieza en otra pestaña" className={cn("min-w-0 flex-1 text-sm", ENLACE_SUAVE)}>{pieza.titulo}</a>
             <button type="button" onClick={() => onValorar("publicada", pieza.url)}
-              className="ml-auto rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
+              className="shrink-0 rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
               Es esta: «La publicamos»
             </button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">El radar la sugiere por el titular; puede no ser la que buscas.</p>
         </BloqueFicha>
       )}
 
@@ -138,11 +134,10 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
             ) : null}
           </ul>
         )}
-        {a.x_posicion ? <Cronologia xDesde={a.x_desde} creada={a.creada_en} /> : null}
       </BloqueFicha>}
 
       {hayCompetencia && <BloqueFicha titulo="Competencia en Discover" icono={Newspaper} ayuda={AYUDA_COMPETENCIA}>
-        <Competencia key={a.id} a={a} />
+        <Competencia key={a.id} a={a} propio={propio} />
         {cerrado && <p className="mt-2 text-xs text-muted-foreground">Medido en las {HORAS_SEGUIMIENTO} horas siguientes a la alerta, hasta el {fechaLarga(new Date(Date.parse(a.creada_en) + HORAS_SEGUIMIENTO * 3_600_000).toISOString())}. Si ha vuelto a Discover, lo verás en «Discover ahora».</p>}
       </BloqueFicha>}
 
@@ -250,27 +245,76 @@ function SeccionRuido({ a, esAdmin, onMotivo, onNoCubrimos }: {
   );
 }
 
-function Competencia({ a }: { a: Alerta }) {
+/**
+ * Medios en Discover por orden de entrada (así viene `medios_lista`), con su puesto. Nuestra fila, si estamos, destacada
+ * en azul y siempre a la vista; de los demás, los dos primeros a la vista y el resto plegado. El titular sale cuando lo
+ * tenemos guardado (de momento, los tres más recientes).
+ */
+function Competencia({ a, propio }: { a: Alerta; propio: string | null }) {
   const [abierto, setAbierto] = useState(false);
-  const titulares = a.titulares_seo;
-  if (!titulares.length) {
-    return <p className="text-sm">{a.medios_lista.length ? a.medios_lista.join(", ") : `${a.medios_discover} ${a.medios_discover === 1 ? "medio" : "medios"}`}<span className="text-muted-foreground"> · sin titulares todavía</span></p>;
+  const titular = new Map(a.titulares_seo.map((t) => [t.medio, t.titular]));
+  if (!a.medios_lista.length) {
+    // Datos antiguos sin la lista ordenada: solo los titulares, sin puesto.
+    if (!a.titulares_seo.length) return <p className="text-sm">{a.medios_discover} {a.medios_discover === 1 ? "medio" : "medios"}<span className="text-muted-foreground"> · sin titulares todavía</span></p>;
+    return (
+      <ul className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
+        {a.titulares_seo.map((t, i) => <li key={i} className="col-span-full grid grid-cols-subgrid py-1.5 text-sm"><span className="max-w-40 truncate text-xs leading-5 text-muted-foreground" title={t.medio}>{t.medio}</span><span>{t.titular}</span></li>)}
+      </ul>
+    );
   }
-  const conTitular = new Set(titulares.map((t) => t.medio));
-  const sinTitular = a.medios_lista.filter((m) => !conTitular.has(m));
-  const ocultos = [...titulares.slice(2).map((t) => t.medio), ...sinTitular];
+  const d = dominioDe(propio);
+  const filas = a.medios_lista.map((medio, i) => ({ medio, puesto: i + 1, titular: titular.get(medio) ?? null, nuestra: !!d && dominioDe(medio) === d }));
+  const aLaVista = (f: (typeof filas)[number]) => f.puesto <= 2 || f.nuestra;
+  const ocultos = filas.filter((f) => !aLaVista(f));
+  const sinDetalle = Math.max(0, a.medios_discover - a.medios_lista.length);
   return (
     <>
-      <ul className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
-        {(abierto ? titulares : titulares.slice(0, 2)).map((t, i) => (
-          <li key={i} className="col-span-full grid grid-cols-subgrid py-1.5 text-sm"><span className="max-w-40 truncate tabular-nums text-xs leading-5 text-muted-foreground" title={t.medio}>{t.medio}</span><span>{t.titular}</span></li>
+      <ol aria-label="Medios por orden de entrada" className="-mx-2 grid grid-cols-[max-content_max-content_minmax(0,1fr)] gap-x-3">
+        {filas.filter((f) => abierto || aLaVista(f)).map((f) => (
+          <li key={f.medio} aria-current={f.nuestra || undefined}
+            className={cn("col-span-full grid grid-cols-subgrid items-baseline px-2 py-1.5 text-sm", f.nuestra && "bg-accent shadow-[inset_3px_0_0_var(--primary)]")}>
+            <span className={cn("tabular-nums text-xs", f.nuestra ? "font-semibold text-primary" : "text-muted-foreground")}>{f.puesto}.º</span>
+            <span title={f.medio} className={cn("max-w-36 truncate text-xs leading-5", f.nuestra ? "font-semibold text-primary" : "text-muted-foreground")}>{f.nuestra ? "Nosotros" : f.medio}</span>
+            {f.titular ? <span className={cn(f.nuestra && "font-medium")}>{f.titular}</span> : <span className="text-xs leading-5 text-muted-foreground">Sin titular guardado</span>}
+          </li>
         ))}
-      </ul>
-      {abierto && sinTitular.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Sin titular todavía: {sinTitular.join(", ")}</p>}
+      </ol>
+      {sinDetalle > 0 && abierto && <p className="mt-1 text-xs text-muted-foreground">Y {sinDetalle} {sinDetalle === 1 ? "medio" : "medios"} más, sin detalle.</p>}
       {ocultos.length > 0 && (
-        <Pliegue abierto={abierto} onCambio={() => setAbierto((v) => !v)} abrir={`Ver ${ocultos.length} ${ocultos.length === 1 ? "medio" : "medios"} más`} cerrar="Ver solo los dos primeros" resumen={ocultos.join(", ")} />
+        <Pliegue abierto={abierto} onCambio={() => setAbierto((v) => !v)} abrir={`Ver ${ocultos.length} ${ocultos.length === 1 ? "medio" : "medios"} más`} cerrar="Ver solo los primeros" resumen={ocultos.map((f) => f.medio).join(", ")} />
       )}
     </>
+  );
+}
+
+/**
+ * Quién es, en una línea (la primera frase de Wikipedia o, si no hay, su descripción corta). Si no cabe, se corta con «…»
+ * y, justo detrás, «más» la abre entera; abierta, «menos» la vuelve a cerrar.
+ */
+function QuienEs({ texto }: { texto: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [abierto, setAbierto] = useState(false);
+  const [cortado, setCortado] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || abierto) return;
+    const medir = () => setCortado(el.scrollWidth > el.clientWidth + 1);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [texto, abierto]);
+  const boton = (t: string) => (
+    <button type="button" aria-expanded={abierto} onClick={() => setAbierto((v) => !v)}
+      className="text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{t}</button>
+  );
+  if (abierto) return <p className="mt-1 text-muted-foreground">{texto} {boton("menos")}</p>;
+  return (
+    <div className="relative mt-1">
+      <p ref={ref} className={cn("truncate text-muted-foreground", cortado && "pr-12")}>{texto}</p>
+      {cortado && <span className="absolute top-0 right-0 bg-card pl-1">{boton("más")}</span>}
+    </div>
   );
 }
 

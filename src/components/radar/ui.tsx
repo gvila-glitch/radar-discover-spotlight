@@ -6,6 +6,9 @@ import { sinDatosDiscover } from "@/lib/metricas";
 import { InfoAyuda } from "./InfoAyuda";
 import type { Alerta, Estado, Prioridad } from "@/lib/types";
 
+/** Titular que se puede abrir: texto normal con un subrayado gris suave que se pone azul al pasar el ratón (sin icono). */
+export const ENLACE_SUAVE = "underline decoration-input decoration-1 underline-offset-4 hover:text-primary hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring";
+
 const nivelCls = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
 
 export function LlegadaTag({ a, propio = null }: { a: Pick<Alerta, "entidad" | "medios_discover" | "medios_lista">; propio?: string | null }) {

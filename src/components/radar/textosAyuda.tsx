@@ -38,6 +38,8 @@ export function AyudaAutoridad() {
 
 export const AYUDA_INTERESA =
   "Lo decide la IA con el perfil editorial de Configuración. Si la IA no responde, deciden las reglas.";
+export const AYUDA_PIEZA_SUGERIDA =
+  "El radar la sugiere por el titular; puede no ser la que buscas.";
 export const AYUDA_POR_QUE_AHORA =
   "Dónde sube el tema ahora: X, Google y Wikipedia. En gris, las fuentes sin señal.";
 export const AYUDA_COMPETENCIA =

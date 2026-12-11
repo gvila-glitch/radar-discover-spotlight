@@ -202,8 +202,8 @@ export function Index() {
     : porValorar > 0 ? <>Tienes <b>{porValorar} {porValorar === 1 ? "alerta" : "alertas"} por valorar</b>. {porValorar === 1 ? "Ábrela" : "Abre cada una"} y decide si nos sirve.</>
     : delPeriodo.length > 0 ? "Todo valorado. Las alertas nuevas aparecerán aquí."
     : "Aún no hay alertas que valorar.";
-  // «Más filtros»: Autoridad y Fuente, plegados. Si alguno está en uso, se ven siempre (para no esconder un filtro activo).
-  const nMasFiltros = [autoridad !== "todas", fuente !== "todas"].filter(Boolean).length;
+  // «Más filtros»: Estado, Autoridad y Fuente, plegados. Si alguno está en uso, se ven siempre (para no esconder un filtro activo).
+  const nMasFiltros = [estado !== "sin_ruido", autoridad !== "todas", fuente !== "todas"].filter(Boolean).length;
   const verMasFiltros = masFiltros || nMasFiltros > 0;
 
   // Cabecera de la caja de la lista, igual en las tres vistas: el filtro «Ver» y, en la misma fila, los filtros de esa vista.
@@ -223,12 +223,12 @@ export function Index() {
         <div className={cn("contents", !filtrosMovil && "max-lg:hidden")}>
         <Selector apilado id="f-periodo" label="Periodo" value={periodo} onChange={setPeriodo} options={OPCIONES_PERIODO} />
         {vista !== "descartes" && <>
-          <Selector apilado id="f-estado" label="Estado" value={estado} onChange={setEstado} options={OPCIONES_ESTADO} />
           <Selector apilado id="f-prioridad" label="Prioridad" value={prio} onChange={setPrio} options={[{ value: "todas", label: "Todas" }, { value: "alta", label: "Alta" }, { value: "media", label: "Media" }]} />
           <button type="button" aria-expanded={verMasFiltros} onClick={() => setMasFiltros((v) => !v)} className="inline-flex items-center gap-1 py-1 text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
             <SlidersHorizontal aria-hidden className="size-3.5" />Más filtros{nMasFiltros > 0 && ` (${nMasFiltros})`}
             <ChevronDown aria-hidden className={cn("size-3.5 transition-transform", verMasFiltros && "rotate-180")} />
           </button>
+          {verMasFiltros && <Selector apilado id="f-estado" label="Estado" value={estado} onChange={setEstado} options={OPCIONES_ESTADO} />}
           {verMasFiltros && qa.data?.periodo && <Selector apilado id="f-autoridad" label="Autoridad" value={autoridad} onChange={setAutoridad} options={OPCIONES_AUTORIDAD} />}
           {verMasFiltros && <Selector apilado id="f-fuente" label="Fuente" value={fuente} onChange={setFuente} options={OPCIONES_FUENTE} />}
         </>}
@@ -287,12 +287,12 @@ export function Index() {
                     return (
                       <li key={a.id} data-id={a.id} role="option" aria-selected={on} tabIndex={on ? 0 : -1}
                         onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
-                        className={cn("group relative flex cursor-pointer gap-3 @[600px]:items-center px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        className={cn("group relative flex cursor-pointer gap-3 px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                           on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
-                        <ContenidoAlerta a={a} pieza={piezas.has(a.id)} propio={propio} />
+                        <ContenidoAlerta a={a} propio={propio} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
                         {a.estado === "pendiente" && (
-                          <div className="absolute inset-y-0 right-0 hidden w-32 @[600px]:w-72 items-center justify-end bg-inherit pr-3 group-hover:flex">
+                          <div className="absolute inset-y-0 right-0 hidden w-32 items-center justify-end bg-inherit pr-3 group-hover:flex">
                             <button type="button" tabIndex={-1} title="Marcar como ruido (tecla R)" aria-label={`Marcar «${nombreVisible(a.entidad)}» como ruido`}
                               onClick={(e) => { e.stopPropagation(); ruidoRapido(a); }}
                               className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1.5 text-xs font-medium shadow-sm hover:bg-muted">

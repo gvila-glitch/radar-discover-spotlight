@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from "react";
-import { ChevronDown, ExternalLink, Trophy } from "lucide-react";
+import { ChevronDown, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Etiqueta } from "./ui";
+import { ENLACE_SUAVE, Etiqueta } from "./ui";
 import { InfoAyuda } from "./InfoAyuda";
 import { AyudaAutoridad } from "./textosAyuda";
 import {
@@ -128,10 +128,9 @@ export function BloqueAutoridad({ entidad }: { entidad: string }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={p.titulo}
-                  className="inline-flex min-w-0 items-baseline gap-1.5 text-primary underline-offset-4 hover:underline"
+                  className={cn("min-w-0 truncate", ENLACE_SUAVE)}
                 >
-                  <span className="truncate">{p.titulo}</span>
-                  <ExternalLink aria-hidden className="size-3.5 shrink-0 self-center" />
+                  {p.titulo}
                 </a>
                 <span className="text-right tabular-nums text-xs text-muted-foreground">
                   {n(p.clics)}

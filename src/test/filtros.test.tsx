@@ -35,17 +35,23 @@ async function panelSieteDias() {
   fireEvent.change(await screen.findByLabelText("Periodo"), { target: { value: "7d" } });
   await waitFor(() => expect(screen.getByText("7 de 8")).toBeInTheDocument());
 }
+// Estado va plegado en «Más filtros»: lo abre si está cerrado.
+function abrirMasFiltros() {
+  const mas = screen.getByRole("button", { name: /Más filtros/ });
+  if (mas.getAttribute("aria-expanded") === "false") fireEvent.click(mas);
+}
 const haceDias = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
 describe("selectores de filtros", () => {
-  it("arrancan en Periodo Hoy, Estado «Todos menos ruido» y Prioridad Todas, en ese orden", async () => {
+  it("a la vista, Ver, Periodo Hoy y Prioridad Todas; Estado («Todos menos ruido»), en «Más filtros»", async () => {
     renderPanel();
     await screen.findByLabelText("Periodo");
     expect(selector("Periodo").value).toBe("hoy");
-    expect(selector("Estado").value).toBe("sin_ruido");
     expect(selector("Prioridad").value).toBe("todas");
     const orden = screen.getAllByRole("combobox").map((c) => c.id);
-    expect(orden).toEqual(["f-ver", "f-periodo", "f-estado", "f-prioridad"]);
+    expect(orden).toEqual(["f-ver", "f-periodo", "f-prioridad"]);
+    abrirMasFiltros();
+    expect(selector("Estado").value).toBe("sin_ruido");
     expect(screen.queryByText("Restablecer filtros")).not.toBeInTheDocument();
   });
 
@@ -62,6 +68,7 @@ describe("selectores de filtros", () => {
 
   it("Estado Ruido deja solo la alerta de ruido", async () => {
     await panelSieteDias();
+    abrirMasFiltros();
     fireEvent.change(selector("Estado"), { target: { value: "ruido" } });
     await waitFor(() => expect(screen.getByText("1 de 8")).toBeInTheDocument());
     const visibles = await alertasVisibles();
@@ -80,10 +87,12 @@ describe("selectores de filtros", () => {
     renderPanel();
     await screen.findByLabelText("Periodo");
     expect(screen.queryByText("Restablecer filtros")).not.toBeInTheDocument();
+    abrirMasFiltros();
     fireEvent.change(selector("Estado"), { target: { value: "publicada" } });
     fireEvent.change(selector("Periodo"), { target: { value: "30d" } });
     fireEvent.click(await screen.findByText("Restablecer filtros"));
     await waitFor(() => expect(selector("Periodo").value).toBe("hoy"));
+    abrirMasFiltros();
     expect(selector("Estado").value).toBe("sin_ruido");
     expect(selector("Prioridad").value).toBe("todas");
     expect(screen.queryByText("Restablecer filtros")).not.toBeInTheDocument();
@@ -93,6 +102,7 @@ describe("selectores de filtros", () => {
     await panelSieteDias();
     const textos = async () => (await alertasVisibles()).map((o) => o.textContent ?? "");
     expect((await textos()).some((t) => t.includes("Comparecencia en el Congreso"))).toBe(false);
+    abrirMasFiltros();
     fireEvent.change(selector("Estado"), { target: { value: "todos" } });
     await waitFor(() => expect(screen.getByText("8 de 8")).toBeInTheDocument());
     expect((await textos()).some((t) => t.includes("Comparecencia en el Congreso"))).toBe(true);
@@ -120,15 +130,17 @@ describe("selectores de filtros", () => {
     expect(screen.queryByLabelText("Autoridad")).not.toBeInTheDocument();
   });
 
-  it("Autoridad y Fuente van plegadas en «Más filtros»", async () => {
+  it("Estado, Autoridad y Fuente van plegadas en «Más filtros»", async () => {
     renderPanel();
     await screen.findByLabelText("Periodo");
     expect(screen.queryByLabelText("Fuente")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Estado")).not.toBeInTheDocument();
     const mas = screen.getByRole("button", { name: /Más filtros/ });
     expect(mas).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(mas);
     expect(mas).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText("Fuente")).toBeInTheDocument();
+    expect(screen.getByLabelText("Estado")).toBeInTheDocument();
   });
 
   it("arriba, la tarea: cuántas quedan por valorar en el periodo", async () => {
