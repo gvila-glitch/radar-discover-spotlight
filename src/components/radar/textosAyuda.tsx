@@ -41,7 +41,7 @@ export const AYUDA_INTERESA =
 export const AYUDA_PIEZA_SUGERIDA =
   "El radar la sugiere por el titular; puede no ser la que buscas.";
 export const AYUDA_POR_QUE_AHORA =
-  "Dónde sube el tema ahora: X, Google y Wikipedia. En gris, las fuentes sin señal.";
+  "Dónde sube el tema ahora: X, Google y Wikipedia. Solo salen las fuentes donde sube.";
 export const AYUDA_COMPETENCIA =
   "Medios que ya están en Discover con el tema y sus titulares, según Discover Snoop.";
 export const AYUDA_HISTORIAL =
@@ -54,13 +54,13 @@ export function AyudaValoracion() {
     <>
       <ul className="space-y-1">
         <li>
-          <b>Sí, útil:</b> merecía el aviso.
+          <b>Sí, útil:</b> merecía el aviso, aunque no hagamos pieza.
         </li>
         <li>
-          <b>No, es ruido:</b> no aportaba. Sale de la lista; la verás en Estado › Ruido.
+          <b>No, es ruido:</b> no aportaba. Sale de la lista; la verás en Más filtros › Estado › Ruido.
         </li>
         <li>
-          <b>La publicamos:</b> hicimos pieza.
+          <b>La publicamos:</b> hicimos pieza. Cuenta también como útil: no hace falta marcar las dos.
         </li>
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">Así medimos si el radar acierta.</p>

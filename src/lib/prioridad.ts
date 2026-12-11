@@ -18,7 +18,8 @@ export type DatosPuntuacion = Pick<
   | "motivo_afinidad"
 > & { wikipedia_ratio?: number | string | null };
 export type Parte = { texto: string; puntos: number };
-export type Puntuacion = { puntos: number; partes: Parte[]; prioridad: Prioridad };
+/** `porQueMedia`: qué le falta para ser alta (vacío si es alta), en frases cortas para la ⓘ de la ficha. */
+export type Puntuacion = { puntos: number; partes: Parte[]; prioridad: Prioridad; porQueMedia: string[] };
 
 const SIN_DISCOVER = /^\[SIN DISCOVER\]/i;
 const PREFIJO = /^\[(?:PRUEBA|SIN DISCOVER)\]\s*/i;
@@ -83,7 +84,13 @@ export function puntuarAlerta(a: DatosPuntuacion): Puntuacion {
   const puntos = partes.reduce((s, p) => s + p.puntos, 0);
   const prioridad: Prioridad =
     puntos >= UMBRAL_ALTA && (afin || fuentes >= 2) && !tarde ? "alta" : "media";
-  return { puntos, partes, prioridad };
+  const porQueMedia: string[] = [];
+  if (prioridad === "media") {
+    if (puntos < UMBRAL_ALTA) porQueMedia.push(`Tiene ${puntos} ${Math.abs(puntos) === 1 ? "punto" : "puntos"} y hacen falta ${UMBRAL_ALTA}.`);
+    if (!(afin || fuentes >= 2)) porQueMedia.push("No encaja del todo con la línea y viene de una sola fuente.");
+    if (tarde) porQueMedia.push(`Ya hay ${a.medios_discover} medios en Discover.`);
+  }
+  return { puntos, partes, prioridad, porQueMedia };
 }
 
 /** «7 puntos: X, puesto 3 +3 · nadie en Discover todavía +1 · encaja con la línea editorial +3» */

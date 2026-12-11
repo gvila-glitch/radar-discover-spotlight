@@ -16,8 +16,8 @@ import { dominioDe } from "@/lib/discoverMap";
 import { enlaceX, leerContexto } from "@/lib/contexto";
 import { MOTIVOS_RUIDO, sugerenciaNoCubrimos, type MotivoRuido } from "@/lib/ruido";
 
-// Ficha de una alerta. Arriba, la cabecera: nombre, quién es (una línea de Wikipedia), por qué nos interesa (afinidad) y
-// las etiquetas con los datos. Debajo, «Por qué ahora», la competencia y nuestras piezas, con lo largo plegado; al pie,
+// Ficha de una alerta. Arriba, la cabecera: nombre, quién es (una línea de Wikipedia), qué ha pasado (la noticia que lo
+// mueve), por qué nos interesa (afinidad) y las etiquetas con los datos. Debajo, «Por qué ahora», la competencia y nuestras piezas, con lo largo plegado; al pie,
 // los botones de valoración, siempre a la vista. Los titulares que se pueden abrir van con ENLACE_SUAVE, sin iconos.
 const LLEGADA_TEXTO = { ok: "vas a tiempo", warn: "justo", bad: "tarde" } as const;
 // Pasadas las 24 h de seguimiento, la llegada es historia: sin «vas».
@@ -28,9 +28,10 @@ const GRIS = "bg-muted-foreground/40";
 /** Presenta la afinidad con vocabulario editorial; conserva el motivo original y los valores almacenados. */
 function motivoLegible(m: string): ReactNode {
   const ia = /^Encaja \(IA, (alto|medio)\):\s*([\s\S]*)$/.exec(m);
-  if (ia) return <><b>Afinidad editorial: {ia[1] === "alto" ? "Alta" : "Media"}</b>{ia[1] === "medio" && <span className="text-muted-foreground"> (según enfoque)</span>} · {ia[2]}</>;
+  // Sin «Alta/Media»: así no se confunde con la prioridad ni con la autoridad, que sí usan esa escala.
+  if (ia) return <><b>{ia[1] === "alto" ? "Encaja con nuestra línea" : "Encaja según el enfoque"}</b> · {ia[2]}</>;
   const reglas = /^Encaja por reglas:\s*([\s\S]*)$/.exec(m);
-  if (reglas) return <><b>Encaja</b> <span className="text-muted-foreground">(por las reglas de Configuración)</span>: {reglas[1]}</>;
+  if (reglas) return <><b>Encaja con nuestra línea</b> <span className="text-muted-foreground">(por las reglas de Configuración)</span>: {reglas[1]}</>;
   return m;
 }
 
@@ -52,6 +53,7 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   useEffect(() => { setEditUrl(false); setUrl(a.pieza_url ?? ""); }, [a.id, a.pieza_url]);
 
   const c = leerContexto(a);
+  const puntos = puntuarAlerta(a);
   const l = llegadaAlerta(a, propio);
   const hayTrends = a.trends_activo && !!a.trends_crecimiento;
   // Solo se enseñan las fuentes con señal: las que no tienen no se nombran.
@@ -78,6 +80,12 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
         <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{nombreVisible(a.entidad)}</h2>
         {(c.frase || c.queEs) && <QuienEs key={a.id} texto={c.frase ?? c.queEs ?? ""} />}
+        {c.seHabla && (
+          <p aria-label="Qué ha pasado" className="mt-3 border-l-[3px] border-caja bg-muted px-3 py-2 text-[15px]">
+            <span className="block text-xs font-semibold uppercase leading-snug tracking-wide text-muted-foreground">Qué ha pasado</span>
+            {c.seHabla.titular}{c.seHabla.medio && <span className="text-sm text-muted-foreground"> ({c.seHabla.medio})</span>}
+          </p>
+        )}
         {(a.motivo_afinidad || seccion) && (
           <p className="mt-3 text-sm">
             {motivoLegible(a.motivo_afinidad)}
@@ -87,8 +95,9 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Etiqueta punto={a.prioridad === "alta" ? "bg-primary" : GRIS}>
-            Prioridad {a.prioridad} ·
-            <DesglosePuntos p={puntuarAlerta(a)} titulo="Prioridad por puntos" nota={`Alta: ${UMBRAL_ALTA} puntos o más, que encaje con la línea o venga de 2 fuentes, y como mucho 2 medios en Discover.`} />
+            Prioridad {a.prioridad}
+            <DesglosePuntos soloIcono p={puntos} titulo={`Por qué es prioridad ${a.prioridad}`}
+              nota={<>{a.prioridad === "media" && puntos.porQueMedia.length > 0 && <span className="mb-1 block text-foreground">{puntos.porQueMedia.join(" ")}</span>}Para ser alta: {UMBRAL_ALTA} puntos o más, que encaje con la línea o venga de 2 fuentes, y como mucho 2 medios en Discover.</>} />
           </Etiqueta>
           {sinDatosDiscover(a)
             ? <Etiqueta punto={GRIS}>Sin datos de Discover todavía {ayudaMedios}</Etiqueta>
@@ -113,27 +122,9 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         </BloqueFicha>
       )}
 
-      {(c.seHabla || c.resto || conSenal) && <BloqueFicha titulo="Por qué ahora" icono={TrendingUp} ayuda={AYUDA_POR_QUE_AHORA}>
-        {c.seHabla && <p className="mb-1 text-sm">Se habla de: <span>«{c.seHabla.titular}»</span>{c.seHabla.medio && <span className="text-muted-foreground"> ({c.seHabla.medio})</span>}</p>}
-        {c.resto && !conSenal && <p className="mb-1 text-sm text-muted-foreground">{c.resto}</p>}
-        {conSenal && (
-          <ul className="grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3">
-            {a.x_posicion ? (
-              <Fuente nombre="X" enlace={<a href={enlaceX(nombreVisible(a.entidad))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline underline-offset-4">Ver en X <ExternalLink aria-hidden className="size-3" /></a>}>
-                puesto <span className="tabular-nums">{a.x_posicion}</span>
-                {a.x_desde && (esHoy(a.x_desde) ? <> desde las <span className="tabular-nums">{hora24(a.x_desde)}</span></> : <> desde el <span className="tabular-nums">{fechaLarga(a.x_desde)}</span></>)}
-                {c.x?.categoria && <> · {c.x.categoria}</>}
-                {c.x?.publicaciones && <> · {c.x.publicaciones}</>}
-              </Fuente>
-            ) : null}
-            {hayTrends && <Fuente nombre="Google"><span className="tabular-nums">{a.trends_crecimiento}</span> búsquedas</Fuente>}
-            {a.wikipedia_ratio ? (
-              <Fuente nombre="Wikipedia">
-                <span className="tabular-nums">{(a.wikipedia_visitas ?? 0).toLocaleString("es-ES")}</span> visitas en un día, <span className="tabular-nums">×{Number(a.wikipedia_ratio).toLocaleString("es-ES")}</span> sobre su media
-              </Fuente>
-            ) : null}
-          </ul>
-        )}
+      {(c.resto || conSenal) && <BloqueFicha titulo="Por qué ahora" icono={TrendingUp} ayuda={AYUDA_POR_QUE_AHORA}>
+        {c.resto && !conSenal && <p className="text-sm text-muted-foreground">{c.resto}</p>}
+        {conSenal && <PorQueAhora key={a.id} a={a} c={c} />}
       </BloqueFicha>}
 
       {hayCompetencia && <BloqueFicha titulo="Competencia en Discover" icono={Newspaper} ayuda={AYUDA_COMPETENCIA}>
@@ -275,7 +266,8 @@ function Competencia({ a, propio }: { a: Alerta; propio: string | null }) {
             className={cn("col-span-full grid grid-cols-subgrid items-baseline px-2 py-1.5 text-sm", f.nuestra && "bg-accent shadow-[inset_3px_0_0_var(--primary)]")}>
             <span className={cn("tabular-nums text-xs", f.nuestra ? "font-semibold text-primary" : "text-muted-foreground")}>{f.puesto}.º</span>
             <span title={f.medio} className={cn("max-w-36 truncate text-xs leading-5", f.nuestra ? "font-semibold text-primary" : "text-muted-foreground")}>{f.nuestra ? "Nosotros" : f.medio}</span>
-            {f.titular ? <span className={cn(f.nuestra && "font-medium")}>{f.titular}</span> : <span className="text-xs leading-5 text-muted-foreground">Sin titular guardado</span>}
+            {/* Sin titular guardado (solo guardamos los más recientes): solo el nombre del medio. */}
+            {f.titular ? <span className={cn(f.nuestra && "font-medium")}>{f.titular}</span> : <span />}
           </li>
         ))}
       </ol>
@@ -315,6 +307,47 @@ function QuienEs({ texto }: { texto: string }) {
       <p ref={ref} className={cn("truncate text-muted-foreground", cortado && "pr-12")}>{texto}</p>
       {cortado && <span className="absolute top-0 right-0 bg-card pl-1">{boton("más")}</span>}
     </div>
+  );
+}
+
+/** Lista «A, B y C». */
+const enumerar = (xs: ReactNode[]) => xs.flatMap((x, i) => (i === 0 ? [x] : [i === xs.length - 1 ? " y " : ", ", x]));
+
+/**
+ * «Por qué ahora» en una línea («Sube en X (2.º desde las 11:43), Google (50.000+ búsquedas) y Wikipedia (×31 sobre su
+ * media)»); el detalle por fuentes, con «Ver en X», a un clic.
+ */
+function PorQueAhora({ a, c }: { a: Alerta; c: ReturnType<typeof leerContexto> }) {
+  const [abierto, setAbierto] = useState(false);
+  const hayTrends = a.trends_activo && !!a.trends_crecimiento;
+  const desde = a.x_desde ? (esHoy(a.x_desde) ? ` desde las ${hora24(a.x_desde)}` : ` desde el ${fechaLarga(a.x_desde)}`) : "";
+  const partes: ReactNode[] = [];
+  if (a.x_posicion) partes.push(<span key="x"><span className="font-medium">X</span> ({a.x_posicion}.º{desde})</span>);
+  if (hayTrends) partes.push(<span key="g"><span className="font-medium">Google</span> ({a.trends_crecimiento} búsquedas)</span>);
+  if (a.wikipedia_ratio) partes.push(<span key="w"><span className="font-medium">Wikipedia</span> (×{Number(a.wikipedia_ratio).toLocaleString("es-ES")} sobre su media)</span>);
+  return (
+    <>
+      <p className="text-sm tabular-nums">Sube en {enumerar(partes)}</p>
+      {abierto && (
+        <ul className="mt-2 grid grid-cols-[max-content_minmax(0,1fr)_auto] gap-x-3">
+          {a.x_posicion ? (
+            <Fuente nombre="X" enlace={<a href={enlaceX(nombreVisible(a.entidad))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline underline-offset-4">Ver en X <ExternalLink aria-hidden className="size-3" /></a>}>
+              puesto <span className="tabular-nums">{a.x_posicion}</span>
+              {a.x_desde && (esHoy(a.x_desde) ? <> desde las <span className="tabular-nums">{hora24(a.x_desde)}</span></> : <> desde el <span className="tabular-nums">{fechaLarga(a.x_desde)}</span></>)}
+              {c.x?.categoria && <> · {c.x.categoria}</>}
+              {c.x?.publicaciones && <> · {c.x.publicaciones}</>}
+            </Fuente>
+          ) : null}
+          {hayTrends && <Fuente nombre="Google"><span className="tabular-nums">{a.trends_crecimiento}</span> búsquedas</Fuente>}
+          {a.wikipedia_ratio ? (
+            <Fuente nombre="Wikipedia">
+              <span className="tabular-nums">{(a.wikipedia_visitas ?? 0).toLocaleString("es-ES")}</span> visitas en un día, <span className="tabular-nums">×{Number(a.wikipedia_ratio).toLocaleString("es-ES")}</span> sobre su media
+            </Fuente>
+          ) : null}
+        </ul>
+      )}
+      <Pliegue abierto={abierto} onCambio={() => setAbierto((v) => !v)} abrir="Ver el detalle" cerrar="Ocultar el detalle" />
+    </>
   );
 }
 

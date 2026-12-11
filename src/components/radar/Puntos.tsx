@@ -17,12 +17,15 @@ export function DesglosePuntos({
   p,
   titulo,
   nota,
+  soloIcono = false,
 }: {
   p: Puntuacion;
   /** Encabezado del recuadro, p. ej. «Prioridad por puntos». */
   titulo: string;
   /** Frase al pie: la regla que se aplica con esos puntos. */
   nota?: ReactNode;
+  /** Solo la ⓘ (sin «13 puntos» a la vista): el total va dentro del recuadro. */
+  soloIcono?: boolean;
 }) {
   const { abierto, onOpenChange, entrar, salir, alPulsar } = usePopoverAlPasar();
   return (
@@ -35,11 +38,11 @@ export function DesglosePuntos({
           onPointerLeave={salir}
           onClick={alPulsar}
           className={cn(
-            "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground underline decoration-dotted underline-offset-[3px] hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+            soloIcono ? "inline-flex items-center rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" : "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground underline decoration-dotted underline-offset-[3px] hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
             abierto && "bg-muted text-foreground",
           )}
         >
-          {palabra(p.puntos)} <Info aria-hidden className="size-3.5" />
+          {!soloIcono && palabra(p.puntos)} <Info aria-hidden className="size-3.5" />
         </button>
       </PopoverTrigger>
       <PopoverContent
