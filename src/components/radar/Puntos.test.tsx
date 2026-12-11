@@ -5,6 +5,7 @@ import { DesglosePuntos } from "./Puntos";
 const P = {
   puntos: 5,
   prioridad: "alta" as const,
+  porQueMedia: [],
   partes: [
     { texto: "Google 2000+", puntos: 1 },
     { texto: "nadie en Discover todavía", puntos: 1 },
@@ -53,13 +54,13 @@ describe("Desglose de puntos", () => {
     expect(screen.getByText("Prioridad por puntos")).toBeInTheDocument();
   });
   it("con un punto dice «1 punto» y, sin partes, lo explica", () => {
-    render(<DesglosePuntos p={{ puntos: 0, prioridad: "media", partes: [] }} titulo="Fuerza" />);
+    render(<DesglosePuntos p={{ puntos: 0, prioridad: "media", porQueMedia: [], partes: [] }} titulo="Fuerza" />);
     fireEvent.click(screen.getByRole("button", { name: "0 puntos: ver el desglose" }));
     expect(screen.getByText("Nada suma ni resta puntos.")).toBeInTheDocument();
     cleanup();
     render(
       <DesglosePuntos
-        p={{ puntos: 1, prioridad: "media", partes: [{ texto: "X, puesto 20", puntos: 1 }] }}
+        p={{ puntos: 1, prioridad: "media", porQueMedia: [], partes: [{ texto: "X, puesto 20", puntos: 1 }] }}
         titulo="Fuerza"
       />,
     );

@@ -70,11 +70,19 @@ const nada = () => {};
 describe("Detalle (ficha de la alerta)", () => {
   afterEach(cleanup);
 
-  it("cabecera: nombre, etiquetas en palabras y por qué nos interesa, sin la jerga de la IA ni el ángulo", () => {
+  it("cabecera: nombre, qué ha pasado, etiquetas en palabras y por qué nos interesa, sin la jerga de la IA ni el ángulo", () => {
     const { container } = render(<Detalle a={YOLANDA} onValorar={nada} />);
     expect(screen.getByRole("heading", { level: 2, name: "Yolanda Díaz" })).toBeInTheDocument();
+    // «Qué ha pasado» (la noticia que lo mueve) va en la cabecera, no en «Por qué ahora».
+    const gancho = screen.getByLabelText("Qué ha pasado");
+    expect(gancho).toHaveTextContent("Los sindicatos europeos respaldan a Yolanda Díaz");
+    expect(gancho).toHaveTextContent("(Europa Press)");
     expect(screen.getByText("2 medios en Discover · vas a tiempo")).toBeInTheDocument();
-    expect(screen.getByText("Afinidad editorial: Alta")).toBeInTheDocument();
+    // Afinidad sin «Alta/Media» (esa escala es de la prioridad y la autoridad); la prioridad, sin puntos a la vista.
+    expect(screen.getByText("Encaja con nuestra línea")).toBeInTheDocument();
+    expect(screen.queryByText(/Afinidad editorial/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Prioridad alta/)).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ puntos/)).not.toBeInTheDocument();
     expect(screen.getByText(/vicepresidenta del Gobierno/)).toBeInTheDocument();
     expect(screen.getByText("Política")).toBeInTheDocument();
     expect(screen.queryByText(/Encaja \(IA/)).not.toBeInTheDocument();
@@ -103,30 +111,27 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(await screen.findByText("3–5 · justo")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Qué es: ¿Te sirve esta alerta?" }));
     expect(
-      await screen.findByText(/Sale de la lista; la verás en Estado › Ruido/),
+      await screen.findByText(/Sale de la lista; la verás en Más filtros › Estado › Ruido/),
     ).toBeInTheDocument();
   });
 
-  it("por qué ahora (desplegado): titular y solo las fuentes con señal (las que no tienen no se nombran)", () => {
+  it("por qué ahora: una línea con las fuentes que suben y el detalle (con «Ver en X») a un clic", () => {
     render(<Detalle a={YOLANDA} onValorar={nada} />);
     const bloque = screen.getByRole("region", { name: "Por qué ahora" });
-    expect(within(bloque).getByText(/Los sindicatos europeos respaldan/)).toBeInTheDocument();
-    expect(within(bloque).getByText("(Europa Press)")).toBeInTheDocument();
-    expect(
-      within(bloque).getByText(/desde .*Política · 12\.300 publicaciones/),
-    ).toBeInTheDocument();
-    expect(within(bloque).getByText("20.000+")).toBeInTheDocument();
-    expect(within(bloque).getByRole("link", { name: /Ver en X/ })).toHaveAttribute(
-      "href",
-      "https://x.com/search?q=Yolanda%20D%C3%ADaz",
-    );
+    expect(within(bloque).getByText(/^Sube en/)).toHaveTextContent(/^Sube en X \(4\.º desde las \d\d:\d\d\) y Google \(20\.000\+ búsquedas\)$/);
+    expect(within(bloque).queryByText(/Los sindicatos europeos/)).not.toBeInTheDocument();
+    expect(within(bloque).queryByRole("link", { name: /Ver en X/ })).not.toBeInTheDocument();
+    fireEvent.click(within(bloque).getByRole("button", { name: /Ver el detalle/ }));
+    expect(within(bloque).getByText(/desde .*Política · 12\.300 publicaciones/)).toBeInTheDocument();
+    expect(within(bloque).getByRole("link", { name: /Ver en X/ })).toHaveAttribute("href", "https://x.com/search?q=Yolanda%20D%C3%ADaz");
     expect(within(bloque).queryByText(/Sin señal|Wikipedia/)).not.toBeInTheDocument();
-    // Desplegado siempre: el único botón es la ⓘ del título, no un pliegue.
-    expect(
-      within(bloque)
-        .getAllByRole("button")
-        .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Qué es: Por qué ahora"]);
+  });
+
+  it("prioridad media: la ⓘ dice por qué no es alta, con los puntos dentro", async () => {
+    render(<Detalle a={alerta({ x_posicion: 2, trends_activo: true, trends_crecimiento: "50.000+", medios_discover: 4, medios_lista: ["a.es", "b.es", "c.es", "d.es"] })} onValorar={nada} />);
+    fireEvent.click(screen.getByRole("button", { name: /puntos: ver el desglose/ }));
+    expect(await screen.findByText("Por qué es prioridad media")).toBeInTheDocument();
+    expect(screen.getByText("Ya hay 4 medios en Discover.")).toBeInTheDocument();
   });
 
   it("alerta de Wikipedia: quién es (la frase, en una línea); nadie en Discover, sin bloque de competencia", () => {
@@ -148,19 +153,21 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(screen.queryByText("Narcotraficante gallego")).not.toBeInTheDocument();
     expect(screen.queryByText(/Pico en Wikipedia/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sin señal/)).not.toBeInTheDocument();
-    expect(screen.getByText("19.000")).toBeInTheDocument();
+    // En la línea resumen, el salto sobre su media; las visitas exactas, en el detalle.
+    expect(screen.getByText(/^Sube en/)).toHaveTextContent("Sube en Wikipedia (×6 sobre su media)");
     expect(screen.getByText("Nadie en Discover aún · vas a tiempo")).toBeInTheDocument();
     // La cabecera ya dice que no hay nadie: el bloque de competencia no sale.
     expect(
       screen.queryByRole("region", { name: "Competencia en Discover" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("(por las reglas de Configuración)")).toBeInTheDocument();
+    expect(screen.getByText("Encaja con nuestra línea")).toBeInTheDocument();
   });
 
   it("competencia: medios por orden de entrada con su puesto; los dos primeros a la vista y el resto plegado", () => {
     render(<Detalle a={SUPER} onValorar={nada} />);
     expect(screen.getByText("4 medios en Discover · justo")).toBeInTheDocument();
-    expect(screen.getByText("Afinidad editorial: Media")).toBeInTheDocument();
+    expect(screen.getByText("Encaja según el enfoque")).toBeInTheDocument();
     const bloque = screen.getByRole("region", { name: "Competencia en Discover" });
     const filas = () => within(bloque).getAllByRole("listitem").map((li) => li.textContent);
     expect(filas()).toEqual(["1.ºelmundo.esLa final de Supervivientes marca récord", "2.º20minutos.esQuién ha ganado Supervivientes"]);
@@ -169,7 +176,8 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(pliegue.textContent).toContain("elconfidencial.com, huffingtonpost.es");
     fireEvent.click(pliegue);
     expect(filas()).toHaveLength(4);
-    expect(filas()[3]).toBe("4.ºhuffingtonpost.esSin titular guardado");
+    // Sin titular guardado: solo el nombre del medio.
+    expect(filas()[3]).toBe("4.ºhuffingtonpost.es");
     fireEvent.click(within(bloque).getByRole("button", { name: "Ver solo los primeros" }));
     expect(filas()).toHaveLength(2);
   });
@@ -183,7 +191,7 @@ describe("Detalle (ficha de la alerta)", () => {
     render(<Detalle a={a} propio="ej.es" onValorar={nada} />);
     const bloque = screen.getByRole("region", { name: "Competencia en Discover" });
     const filas = within(bloque).getAllByRole("listitem");
-    expect(filas.map((li) => li.textContent)).toEqual(["1.ºelpais.comSin titular guardado", "2.º20minutos.esSin titular guardado", "4.ºNosotrosNuestro titular"]);
+    expect(filas.map((li) => li.textContent)).toEqual(["1.ºelpais.com", "2.º20minutos.es", "4.ºNosotrosNuestro titular"]);
     expect(filas[2]).toHaveAttribute("aria-current", "true");
     expect(within(bloque).getByRole("button", { name: /Ver 1 medio más/ }).textContent).toContain("abc.es");
   });
