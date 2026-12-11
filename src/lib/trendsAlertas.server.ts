@@ -17,6 +17,7 @@ import { buscarNoticiaGoogle, buscarResumenWikipedia } from "./contexto.server";
 import { clasificarConIA, informeIA, leerPerfilIA } from "./ia.server";
 import { filasDescartesTrends } from "./descartes";
 import { guardarDescartes } from "./descartes.server";
+import { completarContexto } from "./contextoTardio.server";
 
 export async function convertirTrendsEnAlertas(client: SupabaseClient<Database>, now = new Date()) {
   return conBloqueoRadar(client, "trends-a-alertas", () => ejecutarConversion(client, now));
@@ -155,6 +156,8 @@ async function ejecutarConversion(client: SupabaseClient<Database>, now: Date) {
     }),
     now,
   );
+  // Segunda oportunidad para las alertas de las últimas horas que siguen sin contexto (Google Noticias y Wikipedia).
+  const tardio = await completarContexto(client, now);
   return {
     ...report,
     ...guardado,
@@ -163,6 +166,7 @@ async function ejecutarConversion(client: SupabaseClient<Database>, now: Date) {
     ...informeIA(ia),
     ...revision,
     contexto_noticias: contextoNoticias,
+    ...tardio,
     tendencias_descartadas: descartadas.length,
   };
 }

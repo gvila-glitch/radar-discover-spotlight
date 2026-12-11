@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, FileCheck, Newspaper, TrendingUp } from "lucide-react";
 import type { PiezaPublicada } from "@/lib/piezas";
+import type { ResumenWikipedia } from "@/lib/contexto";
 import { cn } from "@/lib/utils";
 import type { Alerta, Estado } from "@/lib/types";
 import { fechaLarga, hace, hora24, esHoy } from "@/lib/fechas";
@@ -35,8 +36,10 @@ function motivoLegible(m: string): ReactNode {
   return m;
 }
 
-export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos, pieza = null, propio = null }: {
+export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos, pieza = null, propio = null, buscarQuienEs }: {
   a: Alerta; onValorar: (estado: Estado, pieza_url?: string | null) => void;
+  /** Si la alerta no trae ni noticia ni descripción, busca quién es en Wikipedia al abrir la ficha (no se guarda). */
+  buscarQuienEs?: (entidad: string) => Promise<ResumenWikipedia | null>;
   /** Posible pieza nuestra ya publicada sobre este tema (del sitemap propio). Solo se sugiere; confirmarla es pulsar «Es esta». */
   pieza?: PiezaPublicada | null;
   /** Nuestro dominio: si ya estamos entre los medios en Discover, la llegada cuenta nuestro puesto. */
@@ -56,6 +59,17 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   const puntos = puntuarAlerta(a);
   // «Qué ha pasado»: la noticia que guardó la alerta; si no tiene, el último titular de un medio en Discover.
   const gancho = c.seHabla ?? (a.titulares_seo[0] ? { titular: a.titulares_seo[0].titular, medio: a.titulares_seo[0].medio } : null);
+  // Sin noticia, sin titulares en Discover y sin descripción: se pregunta a Wikipedia al abrirla.
+  const faltaContexto = !gancho && !c.queEs && !c.frase;
+  const [wiki, setWiki] = useState<{ id: number; r: ResumenWikipedia } | null>(null);
+  useEffect(() => {
+    if (!faltaContexto || !buscarQuienEs) return;
+    let vigente = true;
+    buscarQuienEs(a.entidad).then((r) => { if (vigente && r) setWiki({ id: a.id, r }); }).catch(() => {});
+    return () => { vigente = false; };
+  }, [a.id, a.entidad, faltaContexto, buscarQuienEs]);
+  const deWiki = wiki?.id === a.id ? wiki.r : null;
+  const quienEs = c.frase ?? c.queEs ?? deWiki?.frase ?? deWiki?.descripcion ?? null;
   const l = llegadaAlerta(a, propio);
   const hayTrends = a.trends_activo && !!a.trends_crecimiento;
   // Solo se enseñan las fuentes con señal: las que no tienen no se nombran.
@@ -81,7 +95,7 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
       <div className="px-6 pt-5 pb-4">
         <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
         <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{nombreVisible(a.entidad)}</h2>
-        {(c.frase || c.queEs) && <QuienEs key={a.id} texto={c.frase ?? c.queEs ?? ""} />}
+        {quienEs && <QuienEs key={a.id} texto={quienEs} />}
         {gancho && (
           <p aria-label="Qué ha pasado" className="mt-3 border-l-[3px] border-caja bg-muted px-3 py-2 text-[15px]">
             <span className="block text-xs font-semibold uppercase leading-snug tracking-wide text-muted-foreground">Qué ha pasado</span>
