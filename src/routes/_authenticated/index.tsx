@@ -31,6 +31,7 @@ import { usePiezasPorAlerta } from "@/components/radar/usePiezas";
 import { useDominioPropio } from "@/components/radar/useDominioPropio";
 import { leerAutoridad } from "@/lib/autoridad.functions";
 import { AutoridadProvider } from "@/components/radar/Autoridad";
+import { BarraSeleccion, ResumenSeleccion } from "@/components/radar/Seleccion";
 
 export const Route = createFileRoute("/_authenticated/")({
   ssr: false,
@@ -82,6 +83,9 @@ export function Index() {
   const [filtrosMovil, setFiltrosMovil] = useState(false);
   const [masFiltros, setMasFiltros] = useState(false);
   const [dark, setDark] = useState(false);
+  // Alertas marcadas para valorarlas a la vez (solo pendientes y solo las que se ven; ver «marcadasVisibles»).
+  const [marcadas, setMarcadas] = useState<Set<number>>(() => new Set());
+  const ultimaMarcada = useRef<number | null>(null);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
 
   const qc = useQueryClient();
@@ -104,6 +108,10 @@ export function Index() {
 
   const visibles = delPeriodo.filter((a) => (prio === "todas" || a.prioridad === prio) && pasaEstado(a.estado, estado) && pasaFuente(a, fuente) && pasaAutoridad(qa.data?.temas[a.entidad]?.nivel, autoridad));
   const actual = visibles.find((a) => a.id === sel) ?? visibles[0];
+  const pendientesVisibles = visibles.filter((a) => a.estado === "pendiente");
+  // Solo cuentan las marcadas que siguen viéndose y pendientes: si una se valora o deja de verse, sale de la selección.
+  const marcadasVisibles = vista === "alertas" ? pendientesVisibles.filter((a) => marcadas.has(a.id)) : [];
+  const hayMarcadas = marcadasVisibles.length > 0;
   const { piezas } = usePiezasPorAlerta(data);
   const propio = useDominioPropio();
   const filtrosActivos = prio !== "todas" || estado !== "sin_ruido" || fuente !== "todas" || autoridad !== "todas" || periodo !== "hoy" || senal !== "todas" || revision !== "todos";
@@ -150,6 +158,68 @@ export function Index() {
     void onValorar(a, "ruido");
   }
 
+  // Marcar o desmarcar una alerta; con Mayúsculas, todas las pendientes entre la última marcada y esta.
+  function alternarMarca(a: Alerta, rango = false) {
+    if (a.estado !== "pendiente") return;
+    const ids = pendientesVisibles.map((x) => x.id);
+    const i = ultimaMarcada.current == null ? -1 : ids.indexOf(ultimaMarcada.current);
+    setMarcadas((prev) => {
+      const nuevo = new Set(prev);
+      if (rango && i >= 0) {
+        const j = ids.indexOf(a.id);
+        ids.slice(Math.min(i, j), Math.max(i, j) + 1).forEach((id) => nuevo.add(id));
+      } else if (nuevo.has(a.id)) nuevo.delete(a.id);
+      else nuevo.add(a.id);
+      return nuevo;
+    });
+    ultimaMarcada.current = a.id;
+  }
+  const quitarMarcas = () => { setMarcadas(new Set()); ultimaMarcada.current = null; };
+
+  // Valorar varias a la vez (útil o ruido). Igual que una a una, pero un solo aviso con «Deshacer» para todas.
+  async function valorarVarias(lista: Alerta[], nuevo: "util" | "ruido") {
+    if (!lista.length) return;
+    quitarMarcas();
+    const ids = new Set(lista.map((a) => a.id));
+    const saleDeLista = !pasaEstado(nuevo, estado);
+    // Si la abierta sale de la lista, se abre la siguiente que quede.
+    if (saleDeLista && actual && ids.has(actual.id)) {
+      const i = visibles.findIndex((x) => x.id === actual.id);
+      setSel((visibles.slice(i + 1).find((x) => !ids.has(x.id)) ?? visibles.slice(0, i).reverse().find((x) => !ids.has(x.id)))?.id ?? null);
+    }
+    const cambios = { estado: nuevo, pieza_url: null, estado_actualizado_en: new Date().toISOString(), estado_por: email };
+    const prev = qc.getQueryData<Alerta[]>(key);
+    qc.setQueryData<Alerta[]>(key, (l) => l?.map((x) => (ids.has(x.id) ? { ...x, ...cambios } : x)));
+    const res = await Promise.allSettled(lista.map((a) => valorar(a.id, cambios)));
+    const guardadas = new Map<number, Alerta>();
+    res.forEach((r, i) => { if (r.status === "fulfilled") guardadas.set(lista[i]!.id, r.value); });
+    // Las que fallan vuelven a como estaban.
+    qc.setQueryData<Alerta[]>(key, (l) => l?.map((x) => guardadas.get(x.id) ?? (ids.has(x.id) ? prev?.find((p) => p.id === x.id) ?? x : x)));
+    qc.invalidateQueries({ queryKey: ["alertas"], refetchType: "none" });
+    const fallos = lista.length - guardadas.size;
+    if (fallos) toast.error(`No se ${fallos === 1 ? "pudo guardar 1 valoración" : `pudieron guardar ${fallos} valoraciones`}. Inténtalo de nuevo.`);
+    const hechas = lista.filter((a) => guardadas.has(a.id));
+    if (!hechas.length) return;
+    const deshacerTodas = () => {
+      setSel(hechas[0]!.id);
+      for (const antes of hechas) {
+        const ahora = qc.getQueryData<Alerta[]>(key)?.find((x) => x.id === antes.id);
+        void onValorar({ ...antes, estado: nuevo, motivo_ruido: ahora?.motivo_ruido ?? null }, antes.estado, antes.pieza_url);
+      }
+    };
+    if (nuevo === "ruido") {
+      avisarRuido({ nombre: nombreVisible(hechas[0]!.entidad), n: hechas.length, saleDeLista, onDeshacer: deshacerTodas, onMotivo: (m) => { for (const a of hechas) void onMotivo(a, m); } });
+    } else {
+      toast(hechas.length === 1 ? `«${nombreVisible(hechas[0]!.entidad)}» marcada como útil.` : `${hechas.length} alertas marcadas como útiles.`, { action: { label: "Deshacer", onClick: deshacerTodas } });
+    }
+  }
+
+  // Tecla U: útil la abierta (si no hay marcadas). Solo pendientes, como la R.
+  function utilRapido(a: Alerta) {
+    if (a.estado !== "pendiente") { toast(`Ya está valorada como «${ESTADO_LABEL[a.estado]}». Si hace falta, cámbiala desde la ficha.`); return; }
+    void valorarVarias([a], "util");
+  }
+
   async function onMotivo(a: Alerta, motivo: MotivoRuido | null) {
     const prev = qc.getQueryData<Alerta[]>(key);
     qc.setQueryData<Alerta[]>(key, (l) => l?.map((x) => (x.id === a.id ? { ...x, motivo_ruido: motivo } : x)));
@@ -181,11 +251,16 @@ export function Index() {
   const nFiltros = [prio !== "todas", estado !== "sin_ruido", fuente !== "todas", autoridad !== "todas", periodo !== "hoy", senal !== "todas", revision !== "todos"].filter(Boolean).length;
   const resumenFiltros = [OPCIONES_PERIODO.find((o) => o.value === periodo)?.label, vista === "descartes" ? `${descartes.length} descartes` : `${OPCIONES_ESTADO.find((o) => o.value === estado)?.label} · ${visibles.length} de ${delPeriodo.length}`].join(" · ");
   function onKey(e: React.KeyboardEvent) {
-    if ((e.key === "r" || e.key === "R") && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      if (!actual) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tecla = e.key.toLowerCase();
+    if (tecla === "escape" && hayMarcadas) { e.preventDefault(); quitarMarcas(); return; }
+    if (tecla === "x") { if (actual) { e.preventDefault(); alternarMarca(actual, e.shiftKey); } return; }
+    if (tecla === "r" || tecla === "u") {
       e.preventDefault();
-      ruidoRapido(actual);
-      // La seleccionada puede haber cambiado (la siguiente): el foco va con ella para seguir con las flechas y la R.
+      // Con alertas marcadas, R y U valen para todas; si no, para la abierta.
+      if (hayMarcadas) void valorarVarias(marcadasVisibles, tecla === "r" ? "ruido" : "util");
+      else if (actual) (tecla === "r" ? ruidoRapido : utilRapido)(actual);
+      // La seleccionada puede haber cambiado (la siguiente): el foco va con ella para seguir con el teclado.
       setTimeout(() => listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus(), 0);
       return;
     }
@@ -216,8 +291,12 @@ export function Index() {
         </button>
         <span className="text-xs text-muted-foreground">{resumenFiltros}</span>
       </div>
+      {/* Con alertas marcadas, la barra de acciones ocupa el sitio de los filtros; al terminar, vuelven tal cual. */}
+      {hayMarcadas && <BarraSeleccion n={marcadasVisibles.length} total={pendientesVisibles.length}
+        onTodas={() => (marcadasVisibles.length === pendientesVisibles.length ? quitarMarcas() : setMarcadas(new Set(pendientesVisibles.map((a) => a.id))))}
+        onUtil={() => void valorarVarias(marcadasVisibles, "util")} onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} onQuitar={quitarMarcas} />}
       {/* Los filtros en una sola línea: el nombre encima de cada desplegable (al lado no caben en la caja de la lista). */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-t bg-muted/60 px-3 py-2">
+      <div className={cn(hayMarcadas && "lg:hidden")}><div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-t bg-muted/60 px-3 py-2">
         <SelectorVistas vista={vista} onCambio={setVista} cuentas={{ alertas: isLoading ? null : visibles.length, descartes: qd.isLoading ? null : descartes.length, todas: isLoading || qd.isLoading ? null : visibles.length + descartes.length }} />
         {/* «Ver» se ve siempre; el resto de filtros, en el móvil, tras el botón «Filtros». */}
         <div className={cn("contents", !filtrosMovil && "max-lg:hidden")}>
@@ -237,9 +316,9 @@ export function Index() {
           <Selector apilado id="f-revision" label="Revisión" value={revision} onChange={setRevision} options={[{ value: "todos", label: "Todos" }, { value: "marcados", label: "Marcados" }, { value: "sin_marcar", label: "Sin marcar" }]} />
         </>}
         </div>
-      </div>
+      </div></div>
       {/* Solo con algún filtro cambiado: cuántas se ven y cómo volver (sin filtros, el número ya va en «Ver»). */}
-      {filtrosActivos && (
+      {filtrosActivos && !hayMarcadas && (
         <p className={cn("flex items-center gap-3 border-t bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground", !filtrosMovil && "max-lg:hidden")}>
           <span className="tabular-nums">{vista === "descartes" ? `${descartes.length} descartes` : `${visibles.length} de ${delPeriodo.length}`}</span>
           <button onClick={restablecer} className="underline underline-offset-4 hover:text-foreground">
@@ -284,11 +363,22 @@ export function Index() {
                 <ul ref={listRef} role="listbox" aria-label="Alertas" aria-describedby="atajos-lista" onKeyDown={onKey} className="@container divide-y">
                   {visibles.map((a) => {
                     const on = a.id === actual?.id;
+                    const marcada = marcadas.has(a.id) && a.estado === "pendiente";
                     return (
                       <li key={a.id} data-id={a.id} role="option" aria-selected={on} tabIndex={on ? 0 : -1}
                         onClick={() => { setSel(a.id); ficha.abrir(a.id); }}
                         className={cn("group relative flex cursor-pointer gap-3 px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                          on ? "bg-accent shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
+                          // Con alertas marcadas, el fondo azul es solo «marcada»; la abierta conserva la raya (donde está el teclado).
+                          marcada || (on && !hayMarcadas) ? "bg-accent" : "hover:bg-muted",
+                          on && "shadow-[inset_3px_0_0_var(--primary)]")}>
+                        {/* Casilla para valorar varias a la vez: solo pendientes y solo en el ordenador. */}
+                        <span className="w-4 shrink-0 pt-0.5 max-lg:hidden">
+                          {a.estado === "pendiente" && (
+                            <input type="checkbox" tabIndex={-1} checked={marcada} aria-label={`Marcar «${nombreVisible(a.entidad)}»`}
+                              onClick={(e) => { e.stopPropagation(); alternarMarca(a, e.shiftKey); }} onChange={() => {}}
+                              className="size-4 cursor-pointer accent-primary" />
+                          )}
+                        </span>
                         <ContenidoAlerta a={a} propio={propio} />
                         {/* Al pasar el ratón, «Es ruido» tapa las etiquetas de la fila (como la fecha en Gmail); fuera del botón, el clic selecciona. */}
                         {a.estado === "pendiente" && (
@@ -305,7 +395,7 @@ export function Index() {
                   })}
                 </ul>
                 <p id="atajos-lista" className="flex flex-wrap items-center gap-1.5 border-t px-3 py-2 text-xs text-muted-foreground max-lg:hidden">
-                  <Tecla>↑</Tecla><Tecla>↓</Tecla> cambiar de alerta <span aria-hidden>·</span> <Tecla>R</Tecla> marcar como ruido la seleccionada
+                  <Tecla>↑</Tecla><Tecla>↓</Tecla> cambiar de alerta <span aria-hidden>·</span> <Tecla>X</Tecla> marcar varias <span aria-hidden>·</span> <Tecla>U</Tecla> útil <span aria-hidden>·</span> <Tecla>R</Tecla> ruido <span>(la abierta o las marcadas)</span>
                 </p>
               </>)}
           </div>
@@ -321,7 +411,9 @@ export function Index() {
                   <button type="button" aria-label="Alerta siguiente" disabled={posicion >= visibles.length - 1} onClick={() => irA(visibles[posicion + 1])} className="grid size-9 place-items-center rounded-md border disabled:opacity-40"><ChevronRight aria-hidden className="size-4" /></button>
                 </span>
               </div>
-              <Detalle a={actual} propio={propio} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} />
+              {hayMarcadas ? <div className="max-lg:hidden"><ResumenSeleccion alertas={marcadasVisibles} onQuitar={(id) => setMarcadas((p) => { const n = new Set(p); n.delete(id); return n; })}
+                onUtil={() => void valorarVarias(marcadasVisibles, "util")} onRuido={() => void valorarVarias(marcadasVisibles, "ruido")} /></div> : null}
+              <div className={cn(hayMarcadas && "lg:hidden")}><Detalle a={actual} propio={propio} pieza={piezas.get(actual.id) ?? null} onValorar={(e, u) => onValorar(actual, e, u)} esAdmin={admin} onMotivo={(m) => onMotivo(actual, m)} onNoCubrimos={(t, x) => onNoCubrimos(actual, t, x)} /></div>
             </> : null}
           </div>
         </div>

@@ -4,6 +4,8 @@ import { MOTIVOS_RUIDO, type MotivoRuido } from "@/lib/ruido";
 
 export type PropsAvisoRuido = {
   nombre: string;
+  /** Si se marcaron varias a la vez, cuántas (el motivo vale para todas). */
+  n?: number;
   /** Con el filtro de Estado por defecto («Todos menos ruido»), la alerta deja de verse. */
   saleDeLista: boolean;
   onDeshacer: () => void;
@@ -11,7 +13,8 @@ export type PropsAvisoRuido = {
 };
 
 /** Aviso tras marcar una alerta como ruido: «Deshacer» y, si se quiere, por qué (un clic; otro clic lo quita). */
-export function AvisoRuido({ nombre, saleDeLista, onDeshacer, onMotivo }: PropsAvisoRuido) {
+export function AvisoRuido({ nombre, n = 1, saleDeLista, onDeshacer, onMotivo }: PropsAvisoRuido) {
+  const varias = n > 1;
   const [motivo, setMotivo] = useState<MotivoRuido | null>(null);
   return (
     <div
@@ -20,7 +23,7 @@ export function AvisoRuido({ nombre, saleDeLista, onDeshacer, onMotivo }: PropsA
     >
       <div className="flex items-start gap-3">
         <p className="flex-1">
-          <b>«{nombre}»</b> marcada como ruido.{saleDeLista && " Ya no sale en la lista."}
+          {varias ? <><b>{n} alertas</b> marcadas como ruido.{saleDeLista && " Ya no salen en la lista."}</> : <><b>«{nombre}»</b> marcada como ruido.{saleDeLista && " Ya no sale en la lista."}</>}
         </p>
         <button
           type="button"
@@ -30,7 +33,7 @@ export function AvisoRuido({ nombre, saleDeLista, onDeshacer, onMotivo }: PropsA
           Deshacer
         </button>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">¿Por qué? (opcional, un clic)</p>
+      <p className="mt-3 text-xs text-muted-foreground">¿Por qué? (opcional, un clic{varias ? "; vale para todas" : ""})</p>
       <div role="group" aria-label="Por qué es ruido" className="mt-1.5 flex flex-wrap gap-1.5">
         {MOTIVOS_RUIDO.map((m) => (
           <button
@@ -54,7 +57,7 @@ export function AvisoRuido({ nombre, saleDeLista, onDeshacer, onMotivo }: PropsA
         ))}
       </div>
       {saleDeLista && (
-        <p className="mt-3 text-xs text-muted-foreground">Para volver a verla: Estado › Ruido.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Para volver a {varias ? "verlas" : "verla"}: Más filtros › Estado › Ruido.</p>
       )}
     </div>
   );

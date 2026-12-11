@@ -211,6 +211,83 @@ describe("marcar como ruido desde la lista", () => {
   });
 });
 
+// Valorar varias a la vez: casillas en las pendientes, barra de acciones en el sitio de los filtros y un solo aviso.
+// Pendientes en los últimos 7 días: Negociación (8), IPC (7) y Selectividad (3).
+describe("valorar varias a la vez", () => {
+  beforeEach(() => {
+    vi.mocked(toast).mockClear();
+    vi.mocked(toast.custom).mockClear();
+    vi.mocked(valorar).mockClear();
+    vi.mocked(valorar).mockImplementation(async (id, cambios) => ({
+      ...crearDemoAlertas().find((a) => a.id === id)!,
+      ...cambios,
+    }));
+  });
+  const casilla = (nombre: string) => screen.getByRole("checkbox", { name: `Marcar «${nombre}»` });
+
+  it("solo las pendientes tienen casilla; al marcar, la barra sustituye a los filtros y la ficha enseña las marcadas", async () => {
+    await panelSieteDias();
+    expect(screen.getAllByRole("checkbox", { name: /^Marcar «/ })).toHaveLength(3);
+    expect(screen.queryByRole("checkbox", { name: "Marcar «Ley de vivienda: topes al alquiler»" })).not.toBeInTheDocument();
+    fireEvent.click(casilla("IPC adelantado"));
+    const barra = screen.getByRole("toolbar", { name: "Acciones con las alertas marcadas" });
+    expect(barra).toHaveTextContent("1 marcada");
+    const resumen = screen.getByRole("region", { name: "Alertas marcadas" });
+    expect(within(resumen).getByText("IPC adelantado")).toBeInTheDocument();
+    // «Quitar» vuelve a los filtros, con lo mismo elegido.
+    fireEvent.click(within(barra).getByRole("button", { name: "Quitar" }));
+    expect(screen.queryByRole("toolbar", { name: "Acciones con las alertas marcadas" })).not.toBeInTheDocument();
+    expect(selector("Periodo").value).toBe("7d");
+  });
+
+  it("Mayúsculas + clic marca todas las pendientes entre dos; «Marcar como ruido» las valora y avisa una vez", async () => {
+    await panelSieteDias();
+    fireEvent.click(casilla("Negociación de los Presupuestos"));
+    fireEvent.click(casilla("Selectividad: cambios en la PAU"), { shiftKey: true });
+    const barra = screen.getByRole("toolbar", { name: "Acciones con las alertas marcadas" });
+    expect(barra).toHaveTextContent("3 marcadas");
+    fireEvent.click(within(barra).getByRole("button", { name: "Marcar como ruido" }));
+    await waitFor(() => expect(screen.getByText("4 de 8")).toBeInTheDocument());
+    expect(vi.mocked(valorar)).toHaveBeenCalledTimes(3);
+    [8, 7, 3].forEach((id) => expect(vi.mocked(valorar)).toHaveBeenCalledWith(id, expect.objectContaining({ estado: "ruido" })));
+    await waitFor(() => expect(vi.mocked(toast.custom)).toHaveBeenCalledOnce());
+    // El aviso: en plural, y «Deshacer» las devuelve todas a pendientes.
+    const pintar = vi.mocked(toast.custom).mock.calls[0]![0] as (id: string) => React.ReactElement;
+    render(pintar("aviso"));
+    expect(screen.getByRole("status")).toHaveTextContent("3 alertas marcadas como ruido");
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    await waitFor(() => expect(screen.getByText("7 de 8")).toBeInTheDocument());
+    [8, 7, 3].forEach((id) => expect(vi.mocked(valorar)).toHaveBeenCalledWith(id, expect.objectContaining({ estado: "pendiente" })));
+  });
+
+  it("teclado: X marca la abierta y U marca como útiles las marcadas", async () => {
+    await panelSieteDias();
+    const lista = screen.getByRole("listbox", { name: "Alertas" });
+    fireEvent.keyDown(lista, { key: "x" });
+    fireEvent.keyDown(lista, { key: "ArrowDown" });
+    fireEvent.keyDown(lista, { key: "x" });
+    expect(screen.getByRole("toolbar", { name: "Acciones con las alertas marcadas" })).toHaveTextContent("2 marcadas");
+    fireEvent.keyDown(lista, { key: "u" });
+    await waitFor(() => expect(vi.mocked(valorar)).toHaveBeenCalledTimes(2));
+    [8, 7].forEach((id) => expect(vi.mocked(valorar)).toHaveBeenCalledWith(id, expect.objectContaining({ estado: "util" })));
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith("2 alertas marcadas como útiles.", expect.objectContaining({ action: expect.objectContaining({ label: "Deshacer" }) }));
+    expect(screen.queryByRole("toolbar", { name: "Acciones con las alertas marcadas" })).not.toBeInTheDocument();
+  });
+
+  it("sin marcadas, U marca como útil la abierta; en una ya valorada, solo avisa", async () => {
+    await panelSieteDias();
+    const lista = screen.getByRole("listbox", { name: "Alertas" });
+    fireEvent.keyDown(lista, { key: "U" });
+    await waitFor(() => expect(vi.mocked(valorar)).toHaveBeenCalledWith(8, expect.objectContaining({ estado: "util" })));
+    fireEvent.keyDown(lista, { key: "ArrowDown" });
+    fireEvent.keyDown(lista, { key: "ArrowDown" });
+    vi.mocked(valorar).mockClear();
+    fireEvent.keyDown(lista, { key: "u" });
+    expect(vi.mocked(toast)).toHaveBeenLastCalledWith(expect.stringContaining("Ya está valorada como «Útil»"));
+    expect(vi.mocked(valorar)).not.toHaveBeenCalled();
+  });
+});
+
 // En el móvil (menos de 1024 px), la ficha se abre a pantalla completa y el botón de atrás vuelve a la lista.
 describe("en el móvil", () => {
   const normal = window.matchMedia;
