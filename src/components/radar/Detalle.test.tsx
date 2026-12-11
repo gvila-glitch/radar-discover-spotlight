@@ -129,7 +129,7 @@ describe("Detalle (ficha de la alerta)", () => {
     ).toEqual(["Qué es: Por qué ahora"]);
   });
 
-  it("alerta de Wikipedia: qué es y la frase salen del contexto; nadie en Discover, sin bloque de competencia", () => {
+  it("alerta de Wikipedia: quién es (la frase, en una línea); nadie en Discover, sin bloque de competencia", () => {
     render(
       <Detalle
         a={alerta({
@@ -143,8 +143,9 @@ describe("Detalle (ficha de la alerta)", () => {
         onValorar={nada}
       />,
     );
-    expect(screen.getByText("Narcotraficante gallego")).toBeInTheDocument();
-    expect(screen.getByText("«Marcial Dorado es un empresario gallego.»")).toBeInTheDocument();
+    // Con frase de Wikipedia, solo la frase (sin comillas); la descripción corta ya no se repite.
+    expect(screen.getByText("Marcial Dorado es un empresario gallego.")).toBeInTheDocument();
+    expect(screen.queryByText("Narcotraficante gallego")).not.toBeInTheDocument();
     expect(screen.queryByText(/Pico en Wikipedia/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sin señal/)).not.toBeInTheDocument();
     expect(screen.getByText("19.000")).toBeInTheDocument();
@@ -156,20 +157,35 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(screen.getByText("(por las reglas de Configuración)")).toBeInTheDocument();
   });
 
-  it("competencia: dos titulares a la vista y el resto plegado, diciendo qué hay dentro", () => {
+  it("competencia: medios por orden de entrada con su puesto; los dos primeros a la vista y el resto plegado", () => {
     render(<Detalle a={SUPER} onValorar={nada} />);
     expect(screen.getByText("4 medios en Discover · justo")).toBeInTheDocument();
     expect(screen.getByText("Afinidad editorial: Media")).toBeInTheDocument();
     const bloque = screen.getByRole("region", { name: "Competencia en Discover" });
-    expect(within(bloque).getAllByRole("listitem")).toHaveLength(2);
+    const filas = () => within(bloque).getAllByRole("listitem").map((li) => li.textContent);
+    expect(filas()).toEqual(["1.ºelmundo.esLa final de Supervivientes marca récord", "2.º20minutos.esQuién ha ganado Supervivientes"]);
     const pliegue = within(bloque).getByRole("button", { name: /Ver 2 medios más/ });
     expect(pliegue).toHaveAttribute("aria-expanded", "false");
     expect(pliegue.textContent).toContain("elconfidencial.com, huffingtonpost.es");
     fireEvent.click(pliegue);
-    expect(within(bloque).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(bloque).getByText("Sin titular todavía: huffingtonpost.es")).toBeInTheDocument();
-    fireEvent.click(within(bloque).getByRole("button", { name: "Ver solo los dos primeros" }));
-    expect(within(bloque).getAllByRole("listitem")).toHaveLength(2);
+    expect(filas()).toHaveLength(4);
+    expect(filas()[3]).toBe("4.ºhuffingtonpost.esSin titular guardado");
+    fireEvent.click(within(bloque).getByRole("button", { name: "Ver solo los primeros" }));
+    expect(filas()).toHaveLength(2);
+  });
+
+  it("competencia: si estamos, nuestra fila dice «Nosotros», va destacada y siempre a la vista", () => {
+    const a = alerta({
+      medios_discover: 4,
+      medios_lista: ["elpais.com", "20minutos.es", "abc.es", "ej.es"],
+      titulares_seo: [{ medio: "ej.es", titular: "Nuestro titular" }],
+    });
+    render(<Detalle a={a} propio="ej.es" onValorar={nada} />);
+    const bloque = screen.getByRole("region", { name: "Competencia en Discover" });
+    const filas = within(bloque).getAllByRole("listitem");
+    expect(filas.map((li) => li.textContent)).toEqual(["1.ºelpais.comSin titular guardado", "2.º20minutos.esSin titular guardado", "4.ºNosotrosNuestro titular"]);
+    expect(filas[2]).toHaveAttribute("aria-current", "true");
+    expect(within(bloque).getByRole("button", { name: /Ver 1 medio más/ }).textContent).toContain("abc.es");
   });
 
   it("sin datos de Discover lo dice en la etiqueta y en la competencia", () => {
@@ -330,54 +346,20 @@ describe("Detalle (ficha de la alerta)", () => {
   });
 });
 
-describe("cronología de «Por qué ahora»", () => {
-  afterEach(cleanup);
-  it("con X antes de la alerta: tres puntos (entra en X, alerta, ahora) con su hora", () => {
-    render(<Detalle a={YOLANDA} onValorar={() => {}} />);
-    const c = screen.getByRole("group", { name: "Cronología" });
-    expect(within(c).getByText("entra en X")).toBeInTheDocument();
-    expect(within(c).getByText("alerta")).toBeInTheDocument();
-    expect(within(c).getByText("ahora")).toBeInTheDocument();
-  });
-  it("sin señal en X no sale", () => {
-    render(
-      <Detalle
-        a={alerta({
-          x_posicion: null,
-          x_desde: null,
-          trends_activo: true,
-          trends_crecimiento: "1000+",
-        })}
-        onValorar={() => {}}
-      />,
-    );
-    expect(screen.queryByRole("group", { name: "Cronología" })).not.toBeInTheDocument();
-  });
-  it("pasadas las 24 h de seguimiento se quita «ahora»", () => {
-    render(
-      <Detalle
-        a={alerta({ creada_en: hace(60 * 30), x_posicion: 5, x_desde: hace(60 * 31) })}
-        onValorar={() => {}}
-      />,
-    );
-    const c = screen.getByRole("group", { name: "Cronología" });
-    expect(within(c).queryByText("ahora")).not.toBeInTheDocument();
-    expect(within(c).getByText("alerta")).toBeInTheDocument();
-  });
-});
-
 describe("posible pieza nuestra ya publicada", () => {
   const pieza = { titulo: "Titular nuestro sobre el tema", url: "https://ej.es/pieza_1.html", publicada_en: hace(40) };
   it("sin pieza no sale el bloque", () => {
     render(<Detalle a={alerta({})} onValorar={vi.fn()} />);
     expect(screen.queryByRole("region", { name: "Posible pieza nuestra ya publicada" })).not.toBeInTheDocument();
   });
-  it("con pieza enseña titular y enlace, y «Es esta» la confirma como publicada con su enlace", () => {
+  it("con pieza, el titular es el enlace (sin «Ver pieza»), y «Es esta» la confirma como publicada con su enlace", () => {
     const onValorar = vi.fn();
     render(<Detalle a={alerta({})} pieza={pieza} onValorar={onValorar} />);
     const b = screen.getByRole("region", { name: "Posible pieza nuestra ya publicada" });
-    expect(within(b).getByText(pieza.titulo)).toBeInTheDocument();
-    expect(within(b).getByRole("link", { name: /Ver pieza/ })).toHaveAttribute("href", pieza.url);
+    expect(within(b).getByRole("link", { name: pieza.titulo })).toHaveAttribute("href", pieza.url);
+    expect(within(b).queryByText(/Ver pieza/)).not.toBeInTheDocument();
+    // El aviso «puede no ser la que buscas» va en la ⓘ del título, no a la vista.
+    expect(within(b).queryByText(/puede no ser la que buscas/)).not.toBeInTheDocument();
     fireEvent.click(within(b).getByRole("button", { name: /Es esta/ }));
     expect(onValorar).toHaveBeenCalledWith("publicada", pieza.url);
   });
