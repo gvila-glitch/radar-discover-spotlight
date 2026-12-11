@@ -191,11 +191,13 @@ export function leerContexto(a: {
   let s = (a.contexto ?? "").trim().replace(TAMBIEN, "");
   let deTrends = a.trends_activo;
   let deWikipedia = a.wikipedia_ratio != null;
+  let deX = false;
   const fuente = FUENTE.exec(s);
   if (fuente) {
     detalle = fuente[1] ?? null;
     deTrends = /Google Trends/.test(fuente[0]);
     deWikipedia = /^ · Fuente: Wikipedia$/.test(fuente[0]);
+    deX = /^ · Fuente: X\b/.test(fuente[0]);
     s = s.slice(0, fuente.index);
   }
   const tendencia = TENDENCIA_X.exec(s);
@@ -217,7 +219,8 @@ export function leerContexto(a: {
   } else if (deTrends && s) {
     r.seHabla = { titular: s, medio: null };
     s = "";
-  } else if (deWikipedia && s) {
+  } else if ((deWikipedia || deX) && s) {
+    // Alertas de Wikipedia y las de X sin noticia (a las que se añade quién es según Wikipedia).
     const resumen = RESUMEN.exec(s);
     if (resumen) {
       r.queEs = resumen[1] ?? null;

@@ -4,8 +4,8 @@ import { conBloqueoRadar } from "./jobLock.server";
 import { guardarAlertasWikipedia, leerAlertasParaTrends } from "./alertasRepo";
 import { leerReglas } from "./reglasRepo";
 import { calcularPicos, diasUTC, planificarAlertasWikipedia, topSchema, type Top } from "./wikipediaPicos";
-import { conResumen, sinPrefijo } from "./contexto";
-import { AGENTE, buscarResumenWikipedia } from "./contexto.server";
+import { conNoticia, conResumen, sinPrefijo } from "./contexto";
+import { AGENTE, buscarNoticiaGoogle, buscarResumenWikipedia } from "./contexto.server";
 import { clasificarConIA, informeIA, leerPerfilIA } from "./ia.server";
 import { filasDescartesWikipedia } from "./descartes";
 import { guardarDescartes } from "./descartes.server";
@@ -57,10 +57,13 @@ async function ejecutar(client: SupabaseClient<Database>, now: Date) {
     await leerPerfilIA(client),
   );
   const plan = planificarAlertasWikipedia({ picos: picos ?? [], exclusiones: (excl ?? []).map((e) => e.valor), entidadesRecientes: recientes.map((a) => a.entidad), reglas, ia: ia.clasificaciones });
-  // Contexto: descripción corta y primera frase del artículo (como mucho 3 consultas a la vez y 3 s cada una).
+  // Contexto: descripción corta y primera frase del artículo; si no hay, el último titular en Google Noticias para saber
+  // de qué se habla (3 s cada consulta; si fallan, la alerta se guarda con el contexto de siempre).
   const nuevas = await Promise.all(plan.nuevas.map(async (a) => {
     const resumen = await buscarResumenWikipedia(sinPrefijo(a.entidad));
-    return resumen ? { ...a, contexto: conResumen(a.contexto, resumen) } : a;
+    if (resumen) return { ...a, contexto: conResumen(a.contexto, resumen) };
+    const noticia = await buscarNoticiaGoogle(sinPrefijo(a.entidad));
+    return noticia ? { ...a, contexto: conNoticia(a.contexto, noticia) } : a;
   }));
   const contextoResumenes = nuevas.filter((a, i) => a !== plan.nuevas[i]).length;
   const guardado = await guardarAlertasWikipedia(client, [...nuevas, ...plan.fusiones]);

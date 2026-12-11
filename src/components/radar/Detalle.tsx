@@ -54,6 +54,8 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
 
   const c = leerContexto(a);
   const puntos = puntuarAlerta(a);
+  // «Qué ha pasado»: la noticia que guardó la alerta; si no tiene, el último titular de un medio en Discover.
+  const gancho = c.seHabla ?? (a.titulares_seo[0] ? { titular: a.titulares_seo[0].titular, medio: a.titulares_seo[0].medio } : null);
   const l = llegadaAlerta(a, propio);
   const hayTrends = a.trends_activo && !!a.trends_crecimiento;
   // Solo se enseñan las fuentes con señal: las que no tienen no se nombran.
@@ -80,10 +82,10 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
         <time dateTime={a.creada_en} title={fechaLarga(a.creada_en)} className="tabular-nums text-xs text-muted-foreground underline decoration-dotted underline-offset-4">{hace(a.creada_en)}</time>
         <h2 className="mt-1.5 tracking-tight text-3xl font-semibold leading-tight">{nombreVisible(a.entidad)}</h2>
         {(c.frase || c.queEs) && <QuienEs key={a.id} texto={c.frase ?? c.queEs ?? ""} />}
-        {c.seHabla && (
+        {gancho && (
           <p aria-label="Qué ha pasado" className="mt-3 border-l-[3px] border-caja bg-muted px-3 py-2 text-[15px]">
             <span className="block text-xs font-semibold uppercase leading-snug tracking-wide text-muted-foreground">Qué ha pasado</span>
-            {c.seHabla.titular}{c.seHabla.medio && <span className="text-sm text-muted-foreground"> ({c.seHabla.medio})</span>}
+            {gancho.titular}{gancho.medio && <span className="text-sm text-muted-foreground"> ({gancho.medio})</span>}
           </p>
         )}
         {(a.motivo_afinidad || seccion) && (

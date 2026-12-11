@@ -182,6 +182,16 @@ describe("Detalle (ficha de la alerta)", () => {
     expect(filas()).toHaveLength(2);
   });
 
+  it("sin noticia guardada, «Qué ha pasado» usa el último titular de un medio en Discover", () => {
+    render(<Detalle a={SUPER} onValorar={nada} />);
+    expect(screen.getByLabelText("Qué ha pasado")).toHaveTextContent("La final de Supervivientes marca récord (elmundo.es)");
+  });
+
+  it("sin noticia ni medios en Discover, no sale «Qué ha pasado»", () => {
+    render(<Detalle a={alerta({ contexto: "En tendencia en X España (puesto 4) · Fuente: X", x_posicion: 4 })} onValorar={nada} />);
+    expect(screen.queryByLabelText("Qué ha pasado")).not.toBeInTheDocument();
+  });
+
   it("competencia: si estamos, nuestra fila dice «Nosotros», va destacada y siempre a la vista", () => {
     const a = alerta({
       medios_discover: 4,
