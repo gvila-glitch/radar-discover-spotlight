@@ -94,7 +94,7 @@ describe("Menú hamburguesa", () => {
         <span>Usuario: ana</span>
       </CabeceraApp>,
     );
-    expect(screen.getByRole("img", { name: "Radar Discover" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "RadarDiscover" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir menú" })).toBeInTheDocument();
     expect(screen.getByText("Usuario: ana")).toBeInTheDocument();
   });
