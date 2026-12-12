@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { conNoticia, conResumen, leerContexto, sinPrefijo, type Noticia, type ResumenWikipedia } from "./contexto";
 import { buscarNoticiaGoogle, buscarResumenWikipedia } from "./contexto.server";
+import { quienEsVerificado } from "./quienEsWikipedia.server";
 
 export const HORAS_REINTENTO = 6;
 /** Como mucho, estas alertas por pasada (cada una, hasta 2 consultas de 3 s, todas a la vez). */
@@ -15,9 +16,12 @@ const ESPERA_MIN = 30;
 
 type Buscadores = {
   noticia: (tema: string) => Promise<Noticia | null>;
+  /** Alertas nacidas en Wikipedia: el tema ES el título del artículo, así que vale buscarlo tal cual. */
   resumen: (titulo: string) => Promise<ResumenWikipedia | null>;
+  /** Alertas de X: el artículo lo elige la IA entre varios candidatos, con las pistas de la alerta (homónimos). */
+  quienEs: (tema: string, pistas: string) => Promise<ResumenWikipedia | null>;
 };
-type Fila = { id: number; entidad: string; contexto: string; trends_activo: boolean; wikipedia_ratio: number | null };
+type Fila = { id: number; entidad: string; contexto: string; trends_activo: boolean; wikipedia_ratio: number | null; motivo_afinidad?: string | null };
 
 /**
  * Solo las alertas nacidas en X o en Wikipedia (su contexto acaba en «Fuente: X» o «Fuente: Wikipedia»): en las de
@@ -32,12 +36,16 @@ export function necesitaContexto(a: Fila): boolean {
 export async function completarContexto(
   client: SupabaseClient<Database>,
   now = new Date(),
-  buscar: Buscadores = { noticia: (t) => buscarNoticiaGoogle(t), resumen: (t) => buscarResumenWikipedia(t) },
+  buscar: Buscadores = {
+    noticia: (t) => buscarNoticiaGoogle(t),
+    resumen: (t) => buscarResumenWikipedia(t),
+    quienEs: (t, pistas) => quienEsVerificado([{ clave: "1", tema: t, pistas }]).then((m) => m.get("1") ?? null),
+  },
 ): Promise<{ contexto_reintentos: number; contexto_completado: number }> {
   try {
     const { data, error } = await client
       .from("alertas")
-      .select("id,entidad,contexto,trends_activo,wikipedia_ratio")
+      .select("id,entidad,contexto,trends_activo,wikipedia_ratio,motivo_afinidad")
       .gte("creada_en", new Date(now.getTime() - HORAS_REINTENTO * 3600000).toISOString())
       .lte("creada_en", new Date(now.getTime() - ESPERA_MIN * 60000).toISOString())
       .order("creada_en", { ascending: false })
@@ -48,7 +56,9 @@ export async function completarContexto(
       candidatas.map(async (a) => {
         const tema = sinPrefijo(a.entidad);
         const noticia = await buscar.noticia(tema);
-        const nuevo = noticia ? conNoticia(a.contexto, noticia) : await buscar.resumen(tema).then((r) => (r ? conResumen(a.contexto, r) : null));
+        const deX = / · Fuente: X\b/.test(a.contexto);
+        const resumen = noticia ? null : deX ? await buscar.quienEs(tema, `${a.motivo_afinidad ?? ""} · ${a.contexto}`) : await buscar.resumen(tema);
+        const nuevo = noticia ? conNoticia(a.contexto, noticia) : resumen ? conResumen(a.contexto, resumen) : null;
         if (!nuevo || nuevo === a.contexto) return false;
         // Solo si nadie lo ha cambiado mientras tanto (p. ej., al combinarla con otra alerta).
         const { error: e } = await client.from("alertas").update({ contexto: nuevo }).eq("id", a.id).eq("contexto", a.contexto);

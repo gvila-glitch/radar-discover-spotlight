@@ -191,7 +191,7 @@ describe("Detalle (ficha de la alerta)", () => {
     const buscar = vi.fn(async () => ({ descripcion: "Músico español", frase: "Roberto Iniesta fue un cantante." }));
     render(<Detalle a={alerta({ entidad: "Roberto Iniesta", contexto: "En tendencia en X España (puesto 4) · Fuente: X", x_posicion: 4 })} onValorar={nada} buscarQuienEs={buscar} />);
     expect(await screen.findByText("Roberto Iniesta fue un cantante.")).toBeInTheDocument();
-    expect(buscar).toHaveBeenCalledWith("Roberto Iniesta");
+    expect(buscar).toHaveBeenCalledWith("Roberto Iniesta", expect.any(String));
   });
 
   it("si ya tiene contexto, no pregunta a Wikipedia", () => {

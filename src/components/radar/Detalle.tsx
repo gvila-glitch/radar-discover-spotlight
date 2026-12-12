@@ -40,7 +40,7 @@ function motivoLegible(m: string): ReactNode {
 export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos, pieza = null, propio = null, buscarQuienEs }: {
   a: Alerta; onValorar: (estado: Estado, pieza_url?: string | null) => void;
   /** Si la alerta no trae ni noticia ni descripción, busca quién es en Wikipedia al abrir la ficha (no se guarda). */
-  buscarQuienEs?: (entidad: string) => Promise<ResumenWikipedia | null>;
+  buscarQuienEs?: (entidad: string, pistas: string) => Promise<ResumenWikipedia | null>;
   /** Posible pieza nuestra ya publicada sobre este tema (del sitemap propio). Solo se sugiere; confirmarla es pulsar «Es esta». */
   pieza?: PiezaPublicada | null;
   /** Nuestro dominio: si ya estamos entre los medios en Discover, la llegada cuenta nuestro puesto. */
@@ -62,9 +62,11 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
   useEffect(() => {
     if (!faltaContexto || !buscarQuienEs) return;
     let vigente = true;
-    buscarQuienEs(a.entidad).then((r) => { if (vigente && r) setWiki({ id: a.id, r }); }).catch(() => {});
+    // Pistas para que la IA elija el artículo bueno entre homónimos: por qué interesa, sección y de qué va en X.
+    const pistas = [a.motivo_afinidad, a.seccion_sugerida, c.x?.categoria, c.resto].filter(Boolean).join(" · ");
+    buscarQuienEs(a.entidad, pistas).then((r) => { if (vigente && r) setWiki({ id: a.id, r }); }).catch(() => {});
     return () => { vigente = false; };
-  }, [a.id, a.entidad, faltaContexto, buscarQuienEs]);
+  }, [a.id, a.entidad, faltaContexto, buscarQuienEs]); // eslint-disable-line react-hooks/exhaustive-deps
   const deWiki = wiki?.id === a.id ? wiki.r : null;
   const quienEs = c.frase ?? c.queEs ?? deWiki?.frase ?? deWiki?.descripcion ?? null;
   const l = llegadaAlerta(a, propio);

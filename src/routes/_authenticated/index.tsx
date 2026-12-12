@@ -115,7 +115,7 @@ export function Index() {
   const qa = useQuery({ queryKey: ["autoridad", entidades], queryFn: () => leerAut({ data: { entidades } }), enabled: entidades.length > 0, staleTime: 10 * 60_000, retry: false });
   // «Quién es» en Wikipedia para las fichas sin contexto: una consulta por tema, recordada mientras dure la sesión.
   const quienEsFn = useServerFn(buscarQuienEs);
-  const quienEs = useCallback((entidad: string) => qc.fetchQuery({ queryKey: ["quien_es", entidad], queryFn: () => quienEsFn({ data: { entidad } }), staleTime: Infinity, retry: false }), [qc, quienEsFn]);
+  const quienEs = useCallback((entidad: string, pistas: string) => qc.fetchQuery({ queryKey: ["quien_es", entidad], queryFn: () => quienEsFn({ data: { entidad, pistas } }), staleTime: Infinity, retry: false }), [qc, quienEsFn]);
   const descartes = (qd.data ?? []).filter((d) => pasaSenal(d, senal) && (revision === "todos" || (revision === "marcados" ? !!d.veredicto : !d.veredicto)));
 
   const visibles = delPeriodo.filter((a) => (prio === "todas" || a.prioridad === prio) && pasaEstado(a.estado, estado) && pasaFuente(a, fuente) && pasaAutoridad(qa.data?.temas[a.entidad]?.nivel, autoridad));
