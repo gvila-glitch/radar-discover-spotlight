@@ -13,7 +13,8 @@ import {
 } from "./trendsAlertas";
 import { conBloqueoRadar } from "./jobLock.server";
 import { conNoticia, conResumen, sinPrefijo } from "./contexto";
-import { buscarNoticiaGoogle, buscarResumenWikipedia } from "./contexto.server";
+import { buscarNoticiaGoogle } from "./contexto.server";
+import { quienEsVerificado } from "./quienEsWikipedia.server";
 import { clasificarConIA, informeIA, leerPerfilIA } from "./ia.server";
 import { filasDescartesTrends } from "./descartes";
 import { guardarDescartes } from "./descartes.server";
@@ -129,16 +130,24 @@ async function ejecutarConversion(client: SupabaseClient<Database>, now: Date) {
     ia: ia.clasificaciones,
   });
   // Las que vienen solo de X no traen titular: se busca el último en Google Noticias para saber de qué se habla; si no
-  // hay, al menos quién es según Wikipedia (3 s cada búsqueda; si fallan, la alerta se guarda con el contexto de siempre).
-  const nuevas = await Promise.all(
+  // hay, al menos quién es según Wikipedia, con el artículo que la IA elige entre varios candidatos (no por el nombre
+  // exacto, que confunde homónimos). Si algo falla, la alerta se guarda con el contexto de siempre.
+  const conNoticias = await Promise.all(
     plan.nuevas.map(async (a) => {
-      if (a.trends_activo || a.x_posicion == null) return a;
+      if (a.trends_activo || a.x_posicion == null) return { a, falta: false };
       const noticia = await buscarNoticiaGoogle(sinPrefijo(a.entidad));
-      if (noticia) return { ...a, contexto: conNoticia(a.contexto, noticia) };
-      const resumen = await buscarResumenWikipedia(sinPrefijo(a.entidad));
-      return resumen ? { ...a, contexto: conResumen(a.contexto, resumen) } : a;
+      return noticia ? { a: { ...a, contexto: conNoticia(a.contexto, noticia) }, falta: false } : { a, falta: true };
     }),
   );
+  const sinNoticia = conNoticias.filter((x) => x.falta).map((x, i) => ({ clave: String(i), x }));
+  const quienes = sinNoticia.length
+    ? await quienEsVerificado(sinNoticia.map(({ clave, x }) => ({ clave, tema: sinPrefijo(x.a.entidad), pistas: `${x.a.motivo_afinidad} · ${x.a.contexto}` })))
+    : new Map();
+  for (const { clave, x } of sinNoticia) {
+    const r = quienes.get(clave);
+    if (r) x.a = { ...x.a, contexto: conResumen(x.a.contexto, r) };
+  }
+  const nuevas = conNoticias.map((x) => x.a);
   const contextoNoticias = nuevas.filter((a, i) => a !== plan.nuevas[i]).length;
   // Primero las alertas nuevas y después las que se combinan: así una candidata puede unirse a otra recién creada.
   const guardado = await guardarAlertasTrends(client, [...nuevas, ...plan.fusiones]);

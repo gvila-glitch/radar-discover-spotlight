@@ -26,11 +26,15 @@ describe("segunda oportunidad de contexto", () => {
     expect(necesitaContexto(fila(4, "Pico en Wikipedia: 9.000 visitas, ×6 sobre su media de 7 días · Fuente: Wikipedia"))).toBe(true);
   });
 
-  it("primero la noticia; si no hay, quién es en Wikipedia; y guarda solo si el contexto no ha cambiado", async () => {
+  it("primero la noticia; si no hay, quién es (elegido entre candidatos, con pistas); y guarda solo si el contexto no ha cambiado", async () => {
     const { client, updates } = clienteFalso([fila(1, soloX), fila(2, soloX), fila(3, soloX)]);
     const noticia = vi.fn(async (t: string) => (t === "Tema 1" ? { titular: "Pasa algo con el tema 1", medio: "elpais.com" } : null));
-    const resumen = vi.fn(async (t: string) => (t === "Tema 2" ? { descripcion: "Músico español", frase: null } : null));
-    const r = await completarContexto(client, new Date(), { noticia, resumen });
+    const resumen = vi.fn(async () => null);
+    const quienEs = vi.fn(async (t: string) => (t === "Tema 2" ? { descripcion: "Músico español", frase: null } : null));
+    const r = await completarContexto(client, new Date(), { noticia, resumen, quienEs });
+    // Las alertas de X no buscan por el nombre exacto (homónimos): pasan por la elección entre candidatos, con pistas.
+    expect(resumen).not.toHaveBeenCalled();
+    expect(quienEs).toHaveBeenCalledWith("Tema 2", expect.stringContaining("Fuente: X"));
     expect(r).toEqual({ contexto_reintentos: 3, contexto_completado: 2 });
     expect(updates.map((u) => u.id)).toEqual([1, 2]);
     expect(updates.every((u) => u.antes === soloX)).toBe(true);
@@ -40,6 +44,17 @@ describe("segunda oportunidad de contexto", () => {
 
   it("si falla la lectura, no rompe la tarea", async () => {
     const client = { from: () => { throw new Error("caída"); } } as never;
-    expect(await completarContexto(client, new Date(), { noticia: vi.fn(), resumen: vi.fn() })).toEqual({ contexto_reintentos: 0, contexto_completado: 0 });
+    expect(await completarContexto(client, new Date(), { noticia: vi.fn(), resumen: vi.fn(), quienEs: vi.fn() })).toEqual({ contexto_reintentos: 0, contexto_completado: 0 });
+  });
+
+  it("las alertas nacidas en Wikipedia sí buscan por el título exacto (el tema es el artículo)", async () => {
+    const pico = "Pico en Wikipedia: 9.000 visitas, ×6 sobre su media de 7 días · Fuente: Wikipedia";
+    const { client, updates } = clienteFalso([fila(4, pico)]);
+    const resumen = vi.fn(async () => ({ descripcion: "Narcotraficante gallego", frase: null }));
+    const quienEs = vi.fn(async () => null);
+    await completarContexto(client, new Date(), { noticia: vi.fn(async () => null), resumen, quienEs });
+    expect(resumen).toHaveBeenCalledWith("Tema 4");
+    expect(quienEs).not.toHaveBeenCalled();
+    expect(updates).toHaveLength(1);
   });
 });

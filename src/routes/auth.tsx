@@ -70,7 +70,6 @@ function Login() {
           </> : <button type="button" className={enlace} onClick={() => changeMode('login')}>Volver al inicio de sesión</button>}
         </div>
       </div>
-      <p className="mt-4 text-center text-xs text-muted-foreground">Acceso privado para el equipo · sin registro público</p>
     </div>
   </main>;
 }
