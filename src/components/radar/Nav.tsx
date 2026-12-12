@@ -9,16 +9,13 @@ import { APARTADOS } from "@/lib/configApartados";
 // Cabecera común a todas las secciones: botón de menú (☰), logo y, a la derecha, lo que ponga cada página. El menú se
 // abre ENCIMA del contenido (no lo empuja) y se cierra con ✕, con Esc, pulsando fuera o al elegir una sección.
 
-/** Logo de Radar. El archivo tiene fondo blanco: «multiply» lo hace invisible sobre la cabecera; en modo oscuro va sobre una pastilla blanca. */
+/** Logo de RadarDiscover (fondo transparente). El texto es negro: en modo oscuro va sobre una pastilla blanca para que se lea. */
 export function Logo({ className }: { className?: string }) {
   return (
     <img
-      src="/logo-radar.png"
-      alt="Radar Discover"
-      className={cn(
-        "h-5 w-auto mix-blend-multiply dark:rounded-sm dark:bg-white dark:px-1.5 dark:py-0.5 dark:mix-blend-normal",
-        className,
-      )}
+      src="/logo-radardiscover.png"
+      alt="RadarDiscover"
+      className={cn("h-6 w-auto dark:rounded-sm dark:bg-white dark:px-1.5 dark:py-0.5", className)}
     />
   );
 }
