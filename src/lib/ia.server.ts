@@ -5,7 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { ClasificacionIA } from "./trendsAlertas";
 import {
+  DIAS_EJEMPLOS_NO,
   ESQUEMA_RESPUESTA,
+  ejemplosNoNuestros,
   instrucciones,
   leerRespuestaIA,
   listaParaIA,
@@ -35,18 +37,36 @@ export type ResultadoIA = {
   disponibles?: string[];
 };
 
-/** Perfil, ámbito y excepciones de Configuración (lo que se edita en el panel). */
-export async function leerPerfilIA(client: SupabaseClient<Database>): Promise<PerfilIA> {
+/**
+ * Temas marcados como ruido con «No es nuestro tema» en los últimos DIAS_EJEMPLOS_NO días, los más recientes primero.
+ * Si falla la lectura, la IA sigue sin ejemplos (nunca hace fallar la creación de alertas).
+ */
+async function leerNoNuestros(client: SupabaseClient<Database>, ahora = new Date()) {
+  const desde = new Date(ahora.getTime() - DIAS_EJEMPLOS_NO * 86_400_000).toISOString();
   const { data, error } = await client
-    .from("config")
-    .select("clave,valor")
-    .in("clave", ["perfil_editorial", "ambito", "excepciones"]);
-  if (error) return { perfil: "", ambito: "", excepciones: "" };
+    .from("alertas")
+    .select("entidad, contexto, no_cubrimos")
+    .eq("estado", "ruido")
+    .eq("motivo_ruido", "no_es_tema")
+    .gte("estado_actualizado_en", desde)
+    .order("estado_actualizado_en", { ascending: false })
+    .limit(200);
+  return error ? [] : ejemplosNoNuestros(data);
+}
+
+/** Perfil, ámbito y excepciones de Configuración (lo que se edita en el panel) y los ejemplos de «No es nuestro tema». */
+export async function leerPerfilIA(client: SupabaseClient<Database>): Promise<PerfilIA> {
+  const [{ data, error }, noNuestros] = await Promise.all([
+    client.from("config").select("clave,valor").in("clave", ["perfil_editorial", "ambito", "excepciones"]),
+    leerNoNuestros(client),
+  ]);
+  if (error) return { perfil: "", ambito: "", excepciones: "", noNuestros };
   const m = Object.fromEntries((data ?? []).map((c) => [c.clave, c.valor ?? ""]));
   return {
     perfil: m["perfil_editorial"] ?? "",
     ambito: m["ambito"] ?? "",
     excepciones: m["excepciones"] ?? "",
+    noNuestros,
   };
 }
 
