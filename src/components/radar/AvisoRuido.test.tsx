@@ -43,4 +43,25 @@ describe("AvisoRuido", () => {
     expect(screen.getByText("¿Por qué? (opcional, un clic; vale para todas)")).toBeInTheDocument();
     expect(screen.getByText("Para volver a verlas: Más filtros › Estado › Ruido.")).toBeInTheDocument();
   });
+
+  it("con «No es nuestro tema», el administrador ve «Añadir a lo que no cubrimos» en el mismo aviso", () => {
+    const onNoCubrimos = vi.fn();
+    render(<AvisoRuido nombre="Gran Hermano" saleDeLista onDeshacer={vi.fn()} onMotivo={vi.fn()} onNoCubrimos={onNoCubrimos} />);
+    expect(screen.queryByRole("button", { name: /Añadir a lo que no cubrimos/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Llegamos tarde" }));
+    expect(screen.queryByRole("button", { name: /Añadir a lo que no cubrimos/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "No es nuestro tema" }));
+    fireEvent.click(screen.getByRole("button", { name: /Añadir a lo que no cubrimos/ }));
+    expect(onNoCubrimos).toHaveBeenCalledOnce();
+  });
+
+  it("sin permiso de administrador o con varias alertas a la vez, no se ofrece", () => {
+    render(<AvisoRuido nombre="X" saleDeLista onDeshacer={vi.fn()} onMotivo={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "No es nuestro tema" }));
+    expect(screen.queryByRole("button", { name: /Añadir a lo que no cubrimos/ })).not.toBeInTheDocument();
+    cleanup();
+    render(<AvisoRuido nombre="X" n={3} saleDeLista onDeshacer={vi.fn()} onMotivo={vi.fn()} onNoCubrimos={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "No es nuestro tema" }));
+    expect(screen.queryByRole("button", { name: /Añadir a lo que no cubrimos/ })).not.toBeInTheDocument();
+  });
 });
