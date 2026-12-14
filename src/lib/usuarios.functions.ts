@@ -22,9 +22,12 @@ async function miembros(db: Db): Promise<Miembro[]> {
 export const listarUsuarios = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { db } = await exigirAdmin(context as unknown as Ctx);
   const lista = await miembros(db);
-  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const [{ data }, res] = await Promise.all([db.auth.admin.listUsers({ perPage: 1000 }), db.from("equipo").select("email, recibe_resumen")]);
+  if (res.error) throw new Error("No se pudo leer el equipo.");
   const activos = new Map((data?.users ?? []).map((u) => [String(u.email).toLowerCase(), !!u.last_sign_in_at]));
-  return lista.sort((a, b) => a.email.localeCompare(b.email)).map((m) => ({ ...m, activado: activos.get(m.email) ?? false, cuenta: activos.has(m.email) }));
+  const resumen = new Set((res.data ?? []).filter((r) => r.recibe_resumen === true).map((r) => r.email.toLowerCase()));
+  return lista.sort((a, b) => a.email.localeCompare(b.email))
+    .map((m) => ({ ...m, activado: activos.get(m.email) ?? false, cuenta: activos.has(m.email), recibeResumen: resumen.has(m.email) }));
 });
 
 export const altaUsuario = createServerFn({ method: "POST" })
@@ -53,6 +56,21 @@ export const cambiarRol = createServerFn({ method: "POST" })
       ? await db.from("equipo_roles").upsert({ email: data.email, rol: "admin" })
       : await db.from("equipo_roles").delete().ilike("email", data.email).eq("rol", "admin");
     if (r.error) throw new Error("No se pudo cambiar el rol.");
+    return { ok: true };
+  });
+
+/** Marca o desmarca si una persona del equipo recibe el resumen por email de las 8:00 y las 16:00. */
+export const cambiarResumen = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { email: string; recibe: boolean }) => {
+    if (typeof d?.recibe !== "boolean") throw new Error("Valor no válido.");
+    return { email: normalizarEmail(d?.email), recibe: d.recibe };
+  })
+  .handler(async ({ data, context }) => {
+    const { db } = await exigirAdmin(context as unknown as Ctx);
+    if (!(await miembros(db)).some((m) => m.email === data.email)) throw new Error("Ese email no está en el equipo.");
+    const r = await db.from("equipo").update({ recibe_resumen: data.recibe }).ilike("email", data.email);
+    if (r.error) throw new Error("No se pudo guardar el cambio.");
     return { ok: true };
   });
 

@@ -137,8 +137,8 @@ ${bloques}
   return { asunto: ASUNTO, html, texto: t.join("\n") };
 }
 
-/** «a@x.es, b@y.es» → lista validada; vacía si alguna no parece un email. */
-export function destinatarios(valor: string | undefined): string[] {
-  const lista = (valor ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return lista.length && lista.every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) ? lista : [];
+/** Personas del equipo con «Recibe el resumen» marcado → emails válidos, en minúsculas y sin repetir. */
+export function destinatarios(filas: { email: string; recibe_resumen: boolean | null }[] | null | undefined): string[] {
+  const lista = (filas ?? []).filter((f) => f.recibe_resumen === true).map((f) => f.email.trim().toLowerCase());
+  return [...new Set(lista.filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))];
 }

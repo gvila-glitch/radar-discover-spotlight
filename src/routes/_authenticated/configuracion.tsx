@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { enviarResumenDePrueba } from "@/lib/resumenEmail.functions";
-import { listarUsuarios, altaUsuario, cambiarRol, bajaUsuario } from "@/lib/usuarios.functions";
+import { listarUsuarios, altaUsuario, cambiarRol, cambiarResumen, bajaUsuario } from "@/lib/usuarios.functions";
 import type { Rol } from "@/lib/usuariosReglas";
 import { APARTADOS, apartadoValido, type Apartado } from "@/lib/configApartados";
 import { Button } from "@/components/ui/button";
@@ -183,7 +183,7 @@ function ResumenPrueba() {
     finally { setOcupado(false); }
   }
   return (
-    <Seccion titulo="Resumen por email" ayuda="Se envía a las 8:00 y a las 16:00. La prueba manda ya un resumen real con las alertas de las últimas 24 horas y no cuenta como último envío.">
+    <Seccion titulo="Resumen por email" ayuda="Se envía a las 8:00 y a las 16:00 a las personas con «Recibe el resumen» marcado en la lista de usuarios. La prueba les manda ya un resumen real con las alertas de las últimas 24 horas y no cuenta como último envío.">
       <Button onClick={probar} disabled={ocupado}>{ocupado ? "Enviando…" : "Enviar resumen de prueba ahora"}</Button>
       {estado && <p role="status" className={`mt-3 text-sm ${estado.ok ? "text-muted-foreground" : "text-destructive"}`}>{estado.ok ? "Ha ido bien. " : "No se pudo enviar. "}{estado.mensaje}</p>}
     </Seccion>
@@ -192,7 +192,7 @@ function ResumenPrueba() {
 
 function Usuarios() {
   const qc = useQueryClient();
-  const listar = useServerFn(listarUsuarios), alta = useServerFn(altaUsuario), rol = useServerFn(cambiarRol), baja = useServerFn(bajaUsuario);
+  const listar = useServerFn(listarUsuarios), alta = useServerFn(altaUsuario), rol = useServerFn(cambiarRol), resumen = useServerFn(cambiarResumen), baja = useServerFn(bajaUsuario);
   const q = useQuery({ queryKey: ["usuarios"], queryFn: () => listar() });
   const [email, setEmail] = useState("");
   const [nuevoRol, setNuevoRol] = useState<Rol>("usuario");
@@ -203,7 +203,7 @@ function Usuarios() {
     try { await fn(); toast.success(ok); refrescar(); } catch (e) { toast.error(errorTexto(e)); } finally { setOcupado(false); }
   }
   return (
-    <Seccion titulo="Usuarios" ayuda="Las personas invitadas reciben un correo para elegir su propia contraseña. Los admin ven Configuración; los usuarios, solo las alertas.">
+    <Seccion titulo="Usuarios" ayuda="Las personas invitadas reciben un correo para elegir su propia contraseña. Los admin ven Configuración; los usuarios, solo las alertas. Marca «Recibe el resumen» para que a esa persona le llegue el resumen de alertas por email a las 8:00 y a las 16:00.">
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); accion(async () => { const r = await alta({ data: { email, rol: nuevoRol } }); setEmail(""); return r; }, "Usuario dado de alta. Se ha enviado la invitación si no tenía cuenta."); }}>
         <Input aria-label="Email" type="email" placeholder="persona@eldiario.es" value={email} onChange={(e) => setEmail(e.target.value)} className="w-64" />
         <select aria-label="Rol" value={nuevoRol} onChange={(e) => setNuevoRol(e.target.value as Rol)} className="h-9 rounded-md border bg-background px-2 text-sm">
@@ -219,6 +219,9 @@ function Usuarios() {
               <li key={u.email} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                 <div className="min-w-0 flex-1"><span className="tabular-nums">{u.email}</span>
                   <span className="ml-2 text-xs text-muted-foreground">{u.activado ? "Activa" : u.cuenta ? "Invitación pendiente" : "Sin cuenta"}</span></div>
+                <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <input type="checkbox" checked={u.recibeResumen} disabled={ocupado} onChange={(e) => accion(() => resumen({ data: { email: u.email, recibe: e.target.checked } }), e.target.checked ? "Recibirá el resumen por email." : "Ya no recibirá el resumen por email.")} /> Recibe el resumen
+                </label>
                 <select aria-label={`Rol de ${u.email}`} value={u.rol} disabled={ocupado} onChange={(e) => accion(() => rol({ data: { email: u.email, rol: e.target.value as Rol } }), "Rol actualizado.")} className="h-8 rounded-md border bg-background px-2 text-xs">
                   <option value="usuario">Usuario</option><option value="admin">Admin</option>
                 </select>

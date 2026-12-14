@@ -9,11 +9,19 @@ export type ResultadoResumen =
   | { enviado: true; num_alertas: number; desde: string; hasta: string }
   | { enviado: false; motivo: "fuera_de_horario" | "ya_enviado" | "error"; mensaje: string };
 
-async function enviarBrevo(asunto: string, html: string, texto: string) {
+/** Quién lo recibe: las personas del equipo con «Recibe el resumen» marcado en Configuración → Usuarios. */
+async function leerDestinatarios(db: Db): Promise<string[]> {
+  const { data, error } = await db.from("equipo").select("email, recibe_resumen");
+  if (error) throw new Error("No se pudo leer quién recibe el resumen.");
+  const para = destinatarios(data);
+  if (para.length === 0) throw new Error("Nadie tiene marcado «Recibe el resumen» en Configuración → Usuarios.");
+  return para;
+}
+
+async function enviarBrevo(para: string[], asunto: string, html: string, texto: string) {
   const key = process.env["BREVO_API_KEY"];
   const remitente = process.env["RESUMEN_REMITENTE"]?.trim();
-  const para = destinatarios(process.env["RESUMEN_DESTINATARIOS"]);
-  if (!key || !remitente || para.length === 0) throw new Error("Faltan los ajustes de envío (clave de Brevo, remitente o destinatarios).");
+  if (!key || !remitente) throw new Error("Faltan los ajustes de envío (clave de Brevo o remitente).");
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
@@ -24,9 +32,10 @@ async function enviarBrevo(asunto: string, html: string, texto: string) {
 
 async function enviarYRegistrar(db: Db, id: number, desde: Date, hasta: Date) {
   try {
+    const para = await leerDestinatarios(db);
     const alertas = await leerAlertasParaResumen(db, desde, hasta);
     const email = montarEmail(alertas, desde, hasta);
-    await enviarBrevo(email.asunto, email.html, email.texto);
+    await enviarBrevo(para, email.asunto, email.html, email.texto);
     await db.from("resumenes_email").update({ ok: true, num_alertas: alertas.length, enviado_en: new Date().toISOString() }).eq("id", id);
     return { enviado: true, num_alertas: alertas.length, desde: desde.toISOString(), hasta: hasta.toISOString() } as const;
   } catch (e) {
