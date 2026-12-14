@@ -54,7 +54,7 @@ export const cambiarRol = createServerFn({ method: "POST" })
     comprobarCambio(await miembros(db), yo, data.email, data.rol);
     const r = data.rol === "admin"
       ? await db.from("equipo_roles").upsert({ email: data.email, rol: "admin" })
-      : await db.from("equipo_roles").delete().ilike("email", data.email).eq("rol", "admin");
+      : await db.from("equipo_roles").delete().eq("email", data.email).eq("rol", "admin");
     if (r.error) throw new Error("No se pudo cambiar el rol.");
     return { ok: true };
   });
@@ -69,7 +69,7 @@ export const cambiarResumen = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { db } = await exigirAdmin(context as unknown as Ctx);
     if (!(await miembros(db)).some((m) => m.email === data.email)) throw new Error("Ese email no está en el equipo.");
-    const r = await db.from("equipo").update({ recibe_resumen: data.recibe }).ilike("email", data.email);
+    const r = await db.from("equipo").update({ recibe_resumen: data.recibe }).eq("email", data.email);
     if (r.error) throw new Error("No se pudo guardar el cambio.");
     return { ok: true };
   });
@@ -80,8 +80,8 @@ export const bajaUsuario = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { db, yo } = await exigirAdmin(context as unknown as Ctx);
     comprobarCambio(await miembros(db), yo, data.email, null);
-    await db.from("equipo_roles").delete().ilike("email", data.email);
-    const r = await db.from("equipo").delete().ilike("email", data.email);
+    await db.from("equipo_roles").delete().eq("email", data.email);
+    const r = await db.from("equipo").delete().eq("email", data.email);
     if (r.error) throw new Error("No se pudo quitar el acceso.");
     return { ok: true };
   });
