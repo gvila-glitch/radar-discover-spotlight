@@ -240,13 +240,16 @@ export type Database = {
       equipo: {
         Row: {
           email: string
+          recibe_resumen: boolean
         }
         ComputedFields: never
         Insert: {
           email: string
+          recibe_resumen?: boolean
         }
         Update: {
           email?: string
+          recibe_resumen?: boolean
         }
         Relationships: []
       }

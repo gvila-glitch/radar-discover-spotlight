@@ -1,0 +1,1 @@
+alter table public.equipo add column if not exists recibe_resumen boolean not null default false;

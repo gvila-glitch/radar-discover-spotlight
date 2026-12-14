@@ -61,8 +61,15 @@ describe("resumen por email", () => {
     expect(e.html).not.toContain("<b>X</b>");
     expect(e.texto).toContain("Prioridad media".toUpperCase());
   });
-  it("valida destinatarios separados por comas", () => {
-    expect(destinatarios("a@x.es, b@y.es")).toEqual(["a@x.es", "b@y.es"]);
-    expect(destinatarios("a@x.es, nada")).toEqual([]);
+  it("envía solo a quien tiene marcado el resumen", () => {
+    expect(destinatarios([
+      { email: "a@x.es", recibe_resumen: true },
+      { email: "b@y.es", recibe_resumen: false },
+      { email: "c@z.es", recibe_resumen: null },
+      { email: " A@X.es ", recibe_resumen: true },
+      { email: "nada", recibe_resumen: true },
+    ])).toEqual(["a@x.es"]);
+    expect(destinatarios([])).toEqual([]);
+    expect(destinatarios(null)).toEqual([]);
   });
 });
