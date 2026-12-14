@@ -56,7 +56,7 @@ describe("Menú hamburguesa", () => {
     expect(abierto()).toBe(true);
     expect(screen.getByRole("link", { name: "Alertas" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Discover ahora" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Resultados" })).not.toBeInTheDocument();
   });
 
