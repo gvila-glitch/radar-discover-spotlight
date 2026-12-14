@@ -20,6 +20,8 @@ import { EnlaceComoSeUsa, PrimerosPasos } from "@/components/radar/Ayuda";
 import { usePrimerosPasos } from "@/components/radar/usePrimerosPasos";
 import { useFichaMovil } from "@/components/radar/useFichaMovil";
 import { avisarRuido } from "@/components/radar/avisarRuido";
+import { FormNoCubrimos } from "@/components/radar/FormNoCubrimos";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { esAdmin as leerEsAdmin } from "@/lib/configRepo";
 import { listarDescartes } from "@/lib/descartes.functions";
@@ -66,6 +68,8 @@ export function Index() {
   const [prio, setPrio] = useState<"todas" | Prioridad>("todas");
   // Lo marcado como ruido sale de la lista (sigue contando para medir el radar; se ve en Estado › Ruido).
   const [estado, setEstado] = useState<FiltroEstado>("sin_ruido");
+  // «Añadir a lo que no cubrimos» abierto desde el aviso de «Es ruido» (la alerta puede haber salido ya de la lista).
+  const [noCubrimosDe, setNoCubrimosDe] = useState<Alerta | null>(null);
   const [fuente, setFuente] = useState<FiltroFuente>("todas");
   const [autoridad, setAutoridad] = useState<FiltroAutoridad>("todas");
   // «?alerta=123» (desde Discover ahora): se lee de la dirección para no depender del enrutador.
@@ -150,7 +154,7 @@ export function Index() {
       // Si deja de ser ruido, su motivo ya no vale.
       if (nuevo !== "ruido" && a.motivo_ruido) { try { const sinMotivo = await guardarMotivoRuido(a.id, null); qc.setQueryData<Alerta[]>(key, l => l?.map(x => x.id === a.id ? sinMotivo : x)); } catch { /* se queda; no afecta a la valoración */ } }
       // Aviso con «Deshacer» y, opcional, el motivo con un clic.
-      if (nuevo === "ruido" && a.estado !== "ruido") avisarRuido({ nombre: nombreVisible(a.entidad), saleDeLista, onDeshacer: () => void deshacer(a), onMotivo: (m) => void onMotivo(a, m) });
+      if (nuevo === "ruido" && a.estado !== "ruido") avisarRuido({ nombre: nombreVisible(a.entidad), saleDeLista, onDeshacer: () => void deshacer(a), onMotivo: (m) => void onMotivo(a, m), onNoCubrimos: admin ? () => setNoCubrimosDe(a) : undefined });
     }
     catch { qc.setQueryData(key, prev); if (pasaALaSiguiente) setSel(a.id); toast.error("No se pudo guardar la valoración. Inténtalo de nuevo."); }
     finally { qc.invalidateQueries({ queryKey: ["alertas"], refetchType: "none" }); }
@@ -423,6 +427,18 @@ export function Index() {
         )}
       </main>
       </AutoridadProvider>
+      <Dialog open={!!noCubrimosDe} onOpenChange={(o) => { if (!o) setNoCubrimosDe(null); }}>
+        <DialogContent className="text-sm">
+          <DialogHeader>
+            <DialogTitle>Añadir a lo que no cubrimos</DialogTitle>
+            <DialogDescription>«{noCubrimosDe ? nombreVisible(noCubrimosDe.entidad) : ""}», marcada como ruido porque no es nuestro tema. Solo administradores.</DialogDescription>
+          </DialogHeader>
+          {noCubrimosDe && (
+            <FormNoCubrimos key={noCubrimosDe.id} nombre={nombreVisible(noCubrimosDe.entidad)} grupo={`no-dialogo-${noCubrimosDe.id}`}
+              onGuardar={(t, x) => onNoCubrimos(noCubrimosDe, t, x)} onCancelar={() => setNoCubrimosDe(null)} />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

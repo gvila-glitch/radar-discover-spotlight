@@ -10,10 +10,12 @@ export type PropsAvisoRuido = {
   saleDeLista: boolean;
   onDeshacer: () => void;
   onMotivo: (m: MotivoRuido | null) => void;
+  /** Solo administradores y una sola alerta: abre «Añadir a lo que no cubrimos» (tras elegir «No es nuestro tema»). */
+  onNoCubrimos?: (() => void) | undefined;
 };
 
 /** Aviso tras marcar una alerta como ruido: «Deshacer» y, si se quiere, por qué (un clic; otro clic lo quita). */
-export function AvisoRuido({ nombre, n = 1, saleDeLista, onDeshacer, onMotivo }: PropsAvisoRuido) {
+export function AvisoRuido({ nombre, n = 1, saleDeLista, onDeshacer, onMotivo, onNoCubrimos }: PropsAvisoRuido) {
   const varias = n > 1;
   const [motivo, setMotivo] = useState<MotivoRuido | null>(null);
   return (
@@ -56,6 +58,18 @@ export function AvisoRuido({ nombre, n = 1, saleDeLista, onDeshacer, onMotivo }:
           </button>
         ))}
       </div>
+      {motivo === "no_es_tema" && !varias && onNoCubrimos && (
+        <div className="mt-3 border-t pt-3">
+          <button
+            type="button"
+            onClick={onNoCubrimos}
+            className="text-xs font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Añadir a lo que no cubrimos…
+          </button>
+          <p className="mt-0.5 text-xs text-muted-foreground">Para que no vuelva a colarse: un criterio para la IA o una regla con el nombre.</p>
+        </div>
+      )}
       {saleDeLista && (
         <p className="mt-3 text-xs text-muted-foreground">Para volver a {varias ? "verlas" : "verla"}: Más filtros › Estado › Ruido.</p>
       )}

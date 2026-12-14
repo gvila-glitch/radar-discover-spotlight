@@ -15,7 +15,8 @@ import { AYUDA_COMPETENCIA, AYUDA_INTERESA, AYUDA_PIEZA_SUGERIDA, AYUDA_POR_QUE_
 import { BloqueAutoridad, EtiquetaAutoridad } from "./Autoridad";
 import { dominioDe } from "@/lib/discoverMap";
 import { enlaceX, leerContexto } from "@/lib/contexto";
-import { MOTIVOS_RUIDO, sugerenciaNoCubrimos, type MotivoRuido } from "@/lib/ruido";
+import { MOTIVOS_RUIDO, type MotivoRuido } from "@/lib/ruido";
+import { FormNoCubrimos, type GuardarNoCubrimos } from "./FormNoCubrimos";
 
 // Ficha de una alerta. Arriba, la cabecera: nombre, quién es (una línea de Wikipedia), qué ha pasado (la noticia que lo
 // mueve), por qué nos interesa (afinidad) y las etiquetas con los datos. Debajo, «Por qué ahora», la competencia y nuestras
@@ -168,17 +169,9 @@ export function Detalle({ a, onValorar, esAdmin = false, onMotivo, onNoCubrimos,
  */
 function SeccionRuido({ a, esAdmin, onMotivo, onNoCubrimos }: {
   a: Alerta; esAdmin: boolean; onMotivo: (motivo: MotivoRuido | null) => void;
-  onNoCubrimos?: ((tipo: "criterio" | "nombre", texto: string) => Promise<boolean>) | undefined;
+  onNoCubrimos?: GuardarNoCubrimos | undefined;
 }) {
   const [abierto, setAbierto] = useState(false);
-  const [tipo, setTipo] = useState<"criterio" | "nombre">("criterio");
-  const [texto, setTexto] = useState(() => sugerenciaNoCubrimos(nombreVisible(a.entidad)));
-  const [ocupado, setOcupado] = useState(false);
-  async function guardar() {
-    if (!onNoCubrimos) return;
-    setOcupado(true);
-    try { if (await onNoCubrimos(tipo, texto)) setAbierto(false); } finally { setOcupado(false); }
-  }
   return (
     <div className="mt-3">
       <div role="group" aria-label="Por qué es ruido" className="flex flex-wrap items-center gap-2 text-xs">
@@ -197,25 +190,7 @@ function SeccionRuido({ a, esAdmin, onMotivo, onNoCubrimos }: {
       ) : esAdmin && onNoCubrimos ? (abierto ? (
         <section aria-label="Añadir a lo que no cubrimos" className="mt-3 border bg-accent p-3 text-sm">
           <h4 className="font-semibold">Añadir a lo que no cubrimos <span className="ml-1 text-xs font-normal text-muted-foreground">(solo administradores)</span></h4>
-          <div className="mt-2 space-y-2">
-            <label className="flex items-start gap-2">
-              <input type="radio" name={`no-${a.id}`} checked={tipo === "criterio"} onChange={() => setTipo("criterio")} className="mt-1" />
-              <span><span className="font-medium">Añadir un criterio para la IA</span> <span className="text-xs text-muted-foreground">(recomendado: lo aplica también a casos parecidos)</span></span>
-            </label>
-            {tipo === "criterio" && (
-              <textarea rows={2} maxLength={300} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Criterio de lo que no cubrimos"
-                className="w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ring" />
-            )}
-            <label className="flex items-start gap-2">
-              <input type="radio" name={`no-${a.id}`} checked={tipo === "nombre"} onChange={() => setTipo("nombre")} className="mt-1" />
-              <span><span className="font-medium">No avisar nunca de «{nombreVisible(a.entidad)}»</span> <span className="text-xs text-muted-foreground">(regla de «no»: descarta también cualquier noticia futura con este nombre)</span></span>
-            </label>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button type="button" disabled={ocupado} onClick={guardar} className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50">Guardar</button>
-            <button type="button" onClick={() => setAbierto(false)} className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">Ahora no</button>
-            <span className="text-xs text-muted-foreground">Se aplica desde la próxima tanda; queda registrado quién lo añadió.</span>
-          </div>
+          <FormNoCubrimos nombre={nombreVisible(a.entidad)} grupo={`no-${a.id}`} onGuardar={onNoCubrimos} onCancelar={() => setAbierto(false)} />
         </section>
       ) : (
         <button type="button" onClick={() => setAbierto(true)} className="mt-2 text-xs text-primary underline-offset-2 hover:underline">
