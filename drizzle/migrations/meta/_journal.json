@@ -155,6 +155,13 @@
       "when": 1796932299098,
       "tag": "0021_cruzar_snoop_cada_15_minutos",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797260713462,
+      "tag": "0022_equipo_recibe_resumen",
+      "breakpoints": true
     }
   ]
 }
