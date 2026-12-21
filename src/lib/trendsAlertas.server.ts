@@ -19,6 +19,7 @@ import { clasificarConIA, informeIA, leerPerfilIA } from "./ia.server";
 import { filasDescartesTrends } from "./descartes";
 import { guardarDescartes } from "./descartes.server";
 import { completarContexto } from "./contextoTardio.server";
+import { actualizarQueHaPasado } from "./queHaPasado.server";
 
 export async function convertirTrendsEnAlertas(client: SupabaseClient<Database>, now = new Date()) {
   return conBloqueoRadar(client, "trends-a-alertas", () => ejecutarConversion(client, now));
@@ -167,6 +168,8 @@ async function ejecutarConversion(client: SupabaseClient<Database>, now: Date) {
   );
   // Segunda oportunidad para las alertas de las últimas horas que siguen sin contexto (Google Noticias y Wikipedia).
   const tardio = await completarContexto(client, now);
+  // «Qué ha pasado»: resumen de las noticias de hoy para las nuevas y, mientras son recientes, para las de las últimas horas.
+  const queHaPasado = await actualizarQueHaPasado(client, now);
   return {
     ...report,
     ...guardado,
@@ -176,6 +179,7 @@ async function ejecutarConversion(client: SupabaseClient<Database>, now: Date) {
     ...revision,
     contexto_noticias: contextoNoticias,
     ...tardio,
+    ...queHaPasado,
     tendencias_descartadas: descartadas.length,
   };
 }
