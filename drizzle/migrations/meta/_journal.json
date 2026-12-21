@@ -162,6 +162,13 @@
       "when": 1797260713462,
       "tag": "0022_equipo_recibe_resumen",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797871726681,
+      "tag": "0023_que_ha_pasado",
+      "breakpoints": true
     }
   ]
 }
