@@ -33,9 +33,6 @@ export type Database = {
           no_cubrimos_por: string | null
           pieza_url: string | null
           prioridad: string
-          que_ha_pasado: string | null
-          que_ha_pasado_en: string | null
-          que_ha_pasado_fuentes: Json
           seccion_sugerida: string
           titulares_seo: NonNullable<Json>
           trends_activo: boolean
@@ -64,9 +61,6 @@ export type Database = {
           no_cubrimos_por?: string | null
           pieza_url?: string | null
           prioridad: string
-          que_ha_pasado?: string | null
-          que_ha_pasado_en?: string | null
-          que_ha_pasado_fuentes?: Json
           seccion_sugerida?: string
           titulares_seo?: NonNullable<Json>
           trends_activo?: boolean
@@ -94,9 +88,6 @@ export type Database = {
           no_cubrimos_por?: string | null
           pieza_url?: string | null
           prioridad?: string
-          que_ha_pasado?: string | null
-          que_ha_pasado_en?: string | null
-          que_ha_pasado_fuentes?: Json
           seccion_sugerida?: string
           titulares_seo?: NonNullable<Json>
           trends_activo?: boolean
