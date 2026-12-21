@@ -74,7 +74,7 @@ export async function leerPerfilIA(client: SupabaseClient<Database>): Promise<Pe
  * Formas de pedir que «piense» poco (más rápido; basta para clasificar), de la más rápida a ninguna. Si el modelo no
  * admite una (HTTP 400), se prueba la siguiente.
  */
-function formasDePensar(modelo: string): (Record<string, unknown> | null)[] {
+export function formasDePensar(modelo: string): (Record<string, unknown> | null)[] {
   if (modelo.startsWith("gemini-2.5")) return [{ thinkingBudget: 0 }, null];
   // Los Flash-Lite admiten «minimal»; Gemini 3.8 Flash no (responde 400), así que a ese se le pide «low» directamente.
   if (modelo.includes("flash-lite"))
